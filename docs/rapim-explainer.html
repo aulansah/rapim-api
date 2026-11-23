@@ -1,0 +1,1427 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>RAPIM Visual Explainer</title>
+<style>
+/* Layout: satu kolom lebar 1080px; nav lengket; bagian-bagian bercerita dari "kenapa" sampai "cara jalan".
+   Palet: ink kebiruan gelap (dark-first) + teal AKHLAK untuk kontrol; merah RAPIM hanya untuk brand & peringatan;
+   warna alur: request biru, return hijau, akses data ungu, error merah. */
+:root {
+  --bg: #0b1115; --panel: #111a20; --panel2: #172229; --line: #23343e;
+  --fg: #e5edf1; --muted: #8ea3ae; --accent: #35b8b1; --accent-ink: #04201f;
+  --brand: #ff3b5c; --req: #62adff; --ret: #4fd48c; --db: #b794ff; --err: #ff6b7a;
+  --warn-bg: rgba(255,107,122,.09); --warn-line: rgba(255,107,122,.45);
+  --ok-bg: rgba(79,212,140,.1);
+  --code-bg: #090e12; --code-fg: #d6e2e8;
+  --syn-kw: #ff8fa3; --syn-str: #9fe0a3; --syn-cm: #6b8591; --syn-num: #f0c36b; --syn-fn: #7cc4ff; --syn-ty: #c9a9ff;
+  --shadow: 0 18px 50px rgba(0,0,0,.55);
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f3f7f8; --panel: #ffffff; --panel2: #ecf2f4; --line: #d3e0e5;
+    --fg: #10202a; --muted: #4f656f; --accent: #0b7f79; --accent-ink: #ffffff;
+    --brand: #c8002a; --req: #1d62c8; --ret: #16794a; --db: #6a3fd1; --err: #c32d3f;
+    --warn-bg: rgba(195,45,63,.07); --warn-line: rgba(195,45,63,.4); --ok-bg: rgba(22,121,74,.08);
+    --code-bg: #f0f5f7; --code-fg: #17262f;
+    --syn-kw: #b3203f; --syn-str: #16703d; --syn-cm: #6a808b; --syn-num: #96640a; --syn-fn: #0f5fb5; --syn-ty: #6a3fd1;
+    --shadow: 0 18px 50px rgba(16,32,42,.18);
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #f3f7f8; --panel: #ffffff; --panel2: #ecf2f4; --line: #d3e0e5;
+  --fg: #10202a; --muted: #4f656f; --accent: #0b7f79; --accent-ink: #ffffff;
+  --brand: #c8002a; --req: #1d62c8; --ret: #16794a; --db: #6a3fd1; --err: #c32d3f;
+  --warn-bg: rgba(195,45,63,.07); --warn-line: rgba(195,45,63,.4); --ok-bg: rgba(22,121,74,.08);
+  --code-bg: #f0f5f7; --code-fg: #17262f;
+  --syn-kw: #b3203f; --syn-str: #16703d; --syn-cm: #6a808b; --syn-num: #96640a; --syn-fn: #0f5fb5; --syn-ty: #6a3fd1;
+  --shadow: 0 18px 50px rgba(16,32,42,.18);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 var(--sans); -webkit-text-size-adjust: 100%; }
+code, pre, kbd { font-family: var(--mono); }
+p code, li code, td code, summary code, .ans code, .box code, .cap code {
+  background: var(--panel2); border: 1px solid var(--line); padding: 0 .35em; border-radius: 5px; font-size: .88em; overflow-wrap: anywhere;
+}
+a { color: var(--accent); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.2; margin: 0; letter-spacing: -.01em; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+section { padding-block: 44px 8px; }
+.eyebrow { font: 600 12px/1 var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--accent); margin-bottom: 10px; }
+h2 { font-size: clamp(1.45rem, 2.6vw + .8rem, 2.1rem); }
+.lede { color: var(--muted); max-width: 68ch; margin: 10px 0 22px; }
+
+/* ---- nav ---- */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--panel); }
+.nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: color-mix(in srgb, var(--panel) 92%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.nav .wrap { display: flex; align-items: center; gap: 6px; height: 54px; overflow-x: auto; scrollbar-width: none; }
+.nav .wrap::-webkit-scrollbar { display: none; }
+.brand { font: 700 15px var(--mono); letter-spacing: .14em; color: var(--brand); margin-right: 10px; white-space: nowrap; text-decoration: none; }
+.nav a.nl, .nav button.nl { white-space: nowrap; text-decoration: none; color: var(--muted); font-size: 14px; padding: 6px 10px; border-radius: 8px; background: none; border: 0; }
+.nav a.nl:hover, .nav button.nl:hover { color: var(--fg); background: var(--panel2); }
+.nav .sp { flex: 1; }
+.nav .pill-btn { border: 1px solid var(--line); background: var(--panel2); color: var(--fg); border-radius: 999px; padding: 6px 12px; font-size: 13px; white-space: nowrap; }
+.nav .pill-btn:hover { border-color: var(--accent); }
+
+/* ---- hero ---- */
+.hero { padding-block: 52px 18px; }
+.hero h1 { font-size: clamp(2.1rem, 5vw + .6rem, 3.6rem); letter-spacing: -.025em; max-width: 16ch; }
+.hero h1 span { color: var(--brand); }
+.hero p { color: var(--muted); max-width: 62ch; font-size: 1.08rem; margin: 16px 0 24px; }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { border: 1px solid var(--line); background: var(--panel2); color: var(--fg); border-radius: 10px; padding: 10px 16px; font-weight: 600; font-size: 14px; text-decoration: none; transition: border-color .15s, transform .15s; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.sm { padding: 6px 12px; font-size: 13px; }
+.mini { margin-top: 30px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; font: 13px var(--mono); color: var(--muted); }
+.mini button { background: var(--panel); border: 1px solid var(--line); color: var(--fg); padding: 6px 10px; border-radius: 8px; font: 13px var(--mono); }
+.mini button:hover { border-color: var(--accent); }
+.mini i { font-style: normal; color: var(--req); }
+
+/* ---- kenapa ---- */
+.story { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 22px; }
+.story > div { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; min-width: 0; }
+.story h3 { font-size: 1rem; margin-bottom: 6px; }
+.story p { margin: 0; color: var(--muted); font-size: .95rem; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); margin-bottom: 14px; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: .94rem; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); background: var(--panel2); }
+tr:last-child td { border-bottom: 0; }
+td.win { color: var(--fg); }
+td.win::before { content: "✓ "; color: var(--ret); font-weight: 700; }
+.note { color: var(--muted); font-size: .9rem; max-width: 70ch; }
+
+/* ---- journey ---- */
+.journey { display: flex; flex-wrap: wrap; gap: 10px 0; align-items: stretch; }
+.jn { display: flex; align-items: stretch; }
+.jn .node { text-align: left; width: 168px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; transition: border-color .15s, transform .15s; }
+.jn .node:hover { border-color: var(--accent); transform: translateY(-2px); }
+.jn .node b { display: block; font-size: .95rem; line-height: 1.25; margin-bottom: 4px; }
+.jn .node span { display: block; color: var(--muted); font-size: .84rem; line-height: 1.35; }
+.jn .node em { display: block; margin-top: 8px; font: 600 12px var(--mono); color: var(--accent); font-style: normal; }
+.jn .arr { align-self: center; padding: 0 6px; color: var(--muted); font-size: 18px; }
+
+/* ---- flow ---- */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.tab { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: 14px; transition: border-color .15s, background .15s; }
+.tab small { color: var(--muted); margin-left: 6px; }
+.tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.tab[aria-selected="true"] small { color: inherit; opacity: .8; }
+.flowbox { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: clip; display: grid; grid-template-columns: minmax(0, 1fr); }
+.side { display: flex; flex-direction: column; min-width: 0; }
+@media (min-width: 960px) {
+  .flowbox { grid-template-columns: minmax(0, 1fr) 340px; }
+  .side { border-left: 1px solid var(--line); position: sticky; top: calc(62px + env(safe-area-inset-top, 0px)); align-self: start; max-height: calc(100dvh - 76px); overflow: auto; }
+  .side .cap { border-top: 0; order: 1; flex: 1; }
+  .side .ctrl { order: 2; border-top: 1px solid var(--line); }
+}
+.diagram { overflow-x: auto; padding: 8px 4px 4px; }
+.diagram svg { display: block; margin: 0 auto; }
+.lane-h { fill: var(--panel2); stroke: var(--line); }
+.lane-t { fill: var(--fg); font: 600 12px var(--sans); text-anchor: middle; }
+.life { stroke: var(--line); stroke-dasharray: 4 5; }
+.stp { cursor: pointer; opacity: .16; transition: opacity .35s ease; }
+.stp.on { opacity: .6; }
+.stp.cur { opacity: 1; }
+.stp .ln { fill: none; stroke-width: 2; }
+.stp .lb { font: 12px var(--sans); fill: var(--fg); text-anchor: middle; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+.stp .nb { font: 600 10px var(--mono); fill: var(--muted); text-anchor: middle; }
+.stp .self { fill: var(--panel2); stroke-width: 1.5; }
+.stp:focus { outline: none; }
+.stp:focus-visible .ln, .stp:focus-visible .self { stroke-width: 3.5; }
+.stp.cur .ln { stroke-dasharray: 600; animation: draw .5s ease-out both; }
+.k-req { stroke: var(--req); color: var(--req); } .k-ret { stroke: var(--ret); color: var(--ret); stroke-dasharray: 5 4; }
+.k-db { stroke: var(--db); color: var(--db); } .k-err { stroke: var(--err); color: var(--err); }
+.stp.cur .k-ret.ln { stroke-dasharray: 5 4; animation: none; }
+@keyframes draw { from { stroke-dashoffset: 600; } to { stroke-dashoffset: 0; } }
+.ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); background: var(--panel2); }
+.ctrl .legend { flex-basis: 100%; margin-top: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 5px; }
+.legend .i-ret { border-top-style: dashed; }
+.cap { padding: 16px 18px 18px; border-top: 1px solid var(--line); min-height: 132px; }
+.side .cap { order: 0; }
+.cap .meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; font: 12px var(--mono); color: var(--muted); }
+.kind { padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; font-weight: 600; }
+.cap h3 { font-size: 1.05rem; margin-bottom: 6px; }
+.cap p { margin: 0 0 10px; color: var(--muted); max-width: 72ch; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; font-size: 13px; }
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ---- konsep ---- */
+.filters { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.frow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.frow input[type=search] { flex: 1 1 220px; min-width: 0; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font: inherit; font-size: 14px; }
+.tag { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 13px; }
+.tag[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.prog { font: 13px var(--mono); color: var(--muted); }
+.prog b { color: var(--ret); }
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); }
+.card { position: relative; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 14px; min-width: 0; display: flex; flex-direction: column; gap: 8px; transition: border-color .15s, transform .15s; }
+.card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.card .top { display: flex; gap: 6px; align-items: center; font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.lay { padding: 2px 7px; border-radius: 6px; }
+.lay.go { background: rgba(98,173,255,.14); color: var(--req); }
+.lay.flutter { background: rgba(79,212,140,.14); color: var(--ret); }
+.card .tg { color: var(--muted); }
+.card h3 { font-size: 1rem; line-height: 1.3; padding-right: 26px; }
+.card p { margin: 0; color: var(--muted); font-size: .9rem; }
+.card .path { margin-top: auto; font: 11.5px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.card .done { position: absolute; top: 12px; right: 12px; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font-size: 12px; color: transparent; }
+.card.isdone .done { background: var(--ret); border-color: var(--ret); color: var(--bg); }
+.card .play { font: 600 11px var(--mono); color: var(--accent); }
+.empty { color: var(--muted); padding: 24px 0; }
+
+/* ---- modal ---- */
+.ov { position: fixed; inset: 0; z-index: 50; background: rgba(3,8,11,.72); display: grid; place-items: center; padding: 16px; animation: fade .18s ease both; }
+.ov[hidden] { display: none; }
+.modal { width: min(900px, 100%); max-height: calc(100dvh - 32px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); animation: pop .22s cubic-bezier(.2,.9,.3,1.1) both; }
+.mh { position: sticky; top: 0; z-index: 2; display: flex; gap: 10px; align-items: flex-start; padding: 16px 18px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.mh h2 { font-size: 1.25rem; flex: 1; min-width: 0; }
+.mh .top { display: flex; gap: 6px; margin-bottom: 8px; font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.xbtn { background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; width: 36px; height: 36px; font-size: 18px; line-height: 1; flex: none; }
+.xbtn:hover { border-color: var(--accent); }
+.mb { padding: 6px 18px 20px; display: flex; flex-direction: column; gap: 18px; }
+.mb h4 { margin: 0 0 6px; font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--accent); }
+.mb p { margin: 0; max-width: 74ch; }
+.box.bad { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 12px; padding: 12px 14px; }
+.box.bad h4 { color: var(--err); }
+.codeblk { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--code-bg); margin-bottom: 10px; }
+.codeblk:last-child { margin-bottom: 0; }
+.chead { display: flex; gap: 8px; align-items: center; padding: 7px 10px 7px 14px; border-bottom: 1px solid var(--line); font: 12px var(--mono); color: var(--muted); }
+.chead span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.copy { background: var(--panel2); border: 1px solid var(--line); border-radius: 7px; padding: 3px 10px; font: 12px var(--mono); }
+.copy:hover { border-color: var(--accent); }
+.copy.ok { color: var(--ret); border-color: var(--ret); }
+pre.code { margin: 0; padding: 12px 14px; overflow-x: auto; font-size: 13px; line-height: 1.55; color: var(--code-fg); tab-size: 4; }
+.syn-kw { color: var(--syn-kw); } .syn-str { color: var(--syn-str); } .syn-cm { color: var(--syn-cm); font-style: italic; }
+.syn-num { color: var(--syn-num); } .syn-fn { color: var(--syn-fn); } .syn-ty { color: var(--syn-ty); }
+.qa { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; background: var(--panel2); }
+.qa:last-child { margin-bottom: 0; }
+.qa button { width: 100%; text-align: left; background: none; border: 0; padding: 11px 14px; display: flex; gap: 10px; font-weight: 600; }
+.qa button::after { content: "+"; margin-left: auto; color: var(--accent); font-family: var(--mono); }
+.qa button[aria-expanded="true"]::after { content: "–"; }
+.qa .ans { padding: 0 14px 12px; color: var(--muted); }
+.mf { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 18px; border-top: 1px solid var(--line); background: var(--panel2); position: sticky; bottom: 0; }
+.mf .sp { flex: 1; }
+.btn.on { background: var(--ret); color: var(--bg); border-color: var(--ret); }
+
+/* ---- simulasi ---- */
+.sim { border: 1px solid var(--line); border-radius: 14px; background: var(--panel2); padding: 14px; }
+.sim .bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 12px; }
+.sim label { font-size: 13.5px; display: inline-flex; gap: 6px; align-items: center; }
+.sim select, .sim input[type=range] { accent-color: var(--accent); }
+.sim select { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13.5px; max-width: 100%; }
+.log { display: flex; flex-direction: column; gap: 5px; font: 12.5px var(--mono); }
+.log div { padding: 6px 10px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); animation: pop .22s ease both; overflow-wrap: anywhere; }
+.log .good { border-color: var(--ret); color: var(--ret); } .log .badl { border-color: var(--err); color: var(--err); } .log .info { color: var(--req); }
+.lanes2 { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.lanes2 > div { min-width: 0; }
+.lanes2 h5 { margin: 0 0 6px; font: 600 12px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.gates { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.gate { flex: 1 1 120px; min-width: 0; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--panel); font-size: 13px; transition: border-color .25s, background .25s; }
+.gate b { display: block; font-size: 12px; font-family: var(--mono); color: var(--muted); margin-bottom: 2px; }
+.gate.pass { border-color: var(--ret); background: var(--ok-bg); } .gate.fail { border-color: var(--err); background: var(--warn-bg); }
+.gate.skip { opacity: .45; }
+.result { margin-top: 10px; font: 600 13px var(--mono); }
+.bars { display: grid; gap: 4px; font: 11.5px var(--mono); }
+.brow { display: grid; grid-template-columns: 118px 1fr; gap: 8px; align-items: center; }
+.brow span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track { height: 9px; background: var(--panel); border-radius: 5px; position: relative; border: 1px solid var(--line); }
+.fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 5px; background: var(--req); }
+.fill.seq { background: var(--db); }
+.kv { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 13px var(--mono); margin-top: 10px; color: var(--muted); }
+.kv b { color: var(--fg); }
+.phone { width: min(320px, 100%); margin-inline: auto; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); padding: 12px; }
+.noti { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--panel2); font-size: 13px; margin-top: 6px; transition: opacity .3s; }
+.noti b { display: block; font-size: 12px; color: var(--muted); font-family: var(--mono); }
+.sw { position: relative; width: 44px; height: 24px; border-radius: 999px; background: var(--line); border: 0; transition: background .2s; flex: none; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.sw[aria-checked="true"] { background: var(--accent); } .sw[aria-checked="true"]::after { transform: translateX(20px); }
+
+/* ---- peta folder ---- */
+.tree { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.tree > div { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 8px 8px; min-width: 0; }
+.tree h3 { font: 700 13px var(--mono); padding: 0 10px 8px; color: var(--accent); }
+.trow { width: 100%; display: grid; grid-template-columns: minmax(0, 11.5em) 1fr; gap: 12px; text-align: left; background: none; border: 0; border-radius: 9px; padding: 8px 10px; }
+.trow:hover { background: var(--panel2); }
+.trow code { font-size: 12.5px; color: var(--fg); overflow-wrap: anywhere; }
+.trow span { color: var(--muted); font-size: .9rem; }
+.trow em { font: normal 600 11px var(--mono); color: var(--accent); display: block; margin-top: 3px; }
+@media (max-width: 520px) { .trow { grid-template-columns: 1fr; gap: 2px; } }
+
+/* ---- jalankan ---- */
+.steps { display: flex; flex-direction: column; gap: 10px; }
+.step h4 { margin: 0 0 5px; font-size: .95rem; }
+.trouble details { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; }
+.trouble summary { cursor: pointer; padding: 12px 14px; font-weight: 600; list-style: none; display: flex; gap: 10px; }
+.trouble summary::-webkit-details-marker { display: none; }
+.trouble summary::after { content: "+"; margin-left: auto; color: var(--accent); font-family: var(--mono); }
+.trouble details[open] summary::after { content: "–"; }
+.trouble p { margin: 0; padding: 0 14px 14px; color: var(--muted); }
+footer { padding-block: 48px 64px; color: var(--muted); font-size: .9rem; }
+
+/* ---- interview ---- */
+.iv .modal { width: min(640px, 100%); }
+.ivq { font-size: 1.2rem; font-weight: 600; line-height: 1.4; }
+.ivs { font: 13px var(--mono); color: var(--muted); }
+
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (max-width: 560px) {
+  .jn .node { width: 150px; } .modal { border-radius: 14px; } .mb { padding-inline: 14px; } .mh { padding-inline: 14px; }
+  .brow { grid-template-columns: 82px 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
+
+</style>
+</head>
+<body>
+<header class="nav"><div class="wrap">
+  <a class="brand" href="#top">RAPIM</a>
+  <a class="nl" href="#kenapa">Kenapa</a><a class="nl" href="#alur">Alur user</a><a class="nl" href="#flow">Flow teknis</a><a class="nl" href="#konsep">Konsep</a><a class="nl" href="#peta">Peta folder</a><a class="nl" href="#jalankan">Jalankan</a>
+  <span class="sp"></span>
+  <button class="pill-btn" id="interview" type="button">Mode Interview</button>
+  <button class="pill-btn" id="theme" type="button" aria-label="Ganti tema terang/gelap">Tema</button>
+</div></header>
+
+<main id="top">
+<div class="wrap hero">
+  <div class="eyebrow">Panduan visual kode</div>
+  <h1><span>RAPIM</span>, dibedah dari kode aslinya</h1>
+  <p>App pendamping acara (Flutter) dan backend-nya (Go), dijelaskan lewat cerita, diagram yang bisa diputar, dan potongan kode yang diambil langsung dari file project. Klik apa saja: kartu, panah, atau folder.</p>
+  <div class="cta">
+    <button class="btn primary" type="button" data-open-flow="checkin">Putar flow check-in</button>
+    <a class="btn" href="#konsep">Lihat 27 konsep</a>
+    <button class="btn" id="interview2" type="button">Latihan interview</button>
+  </div>
+  <div class="mini" aria-label="Jalur check-in singkat">
+    <button type="button" data-open-flow="checkin" data-step="0">Presence</button><i>→</i>
+    <button type="button" data-open-flow="checkin" data-step="4">ApiClient</button><i>→</i>
+    <button type="button" data-open-flow="checkin" data-step="6">Router</button><i>→</i>
+    <button type="button" data-open-flow="checkin" data-step="8">Handler</button><i>→</i>
+    <button type="button" data-open-flow="checkin" data-step="9">Store</button>
+  </div>
+</div>
+
+<section id="kenapa"><div class="wrap">
+  <div class="eyebrow">Latar belakang</div>
+  <h2>Kenapa project ini ada</h2>
+  <p class="lede">Project ini tiruan UI app peserta RAPIM TelkomGroup yang dibuat untuk belajar dan portofolio. Datanya dummy, tapi masalah yang ditirunya nyata.</p>
+  <div class="story">
+    <div><h3>Masalah peserta</h3><p>Ratusan orang datang ke satu acara beberapa hari. Mereka butuh satu tempat untuk melihat rundown, membaca pengumuman, mengisi survei, dan presensi, sering dengan sinyal venue yang tidak stabil.</p></div>
+    <div><h3>Masalah panitia</h3><p>Presensi harus bisa dipercaya. QR milik orang lain atau scan dari luar gedung tidak boleh dihitung hadir, sehingga server ikut memeriksa QR dan lokasi.</p></div>
+    <div><h3>Yang dipelajari di sini</h3><p>Satu app Flutter yang tetap berguna saat server mati, satu API Go tanpa framework, dan cara keduanya bertukar data, lokasi, serta notifikasi.</p></div>
+  </div>
+  <h3 style="margin:26px 0 10px">Kenapa Go untuk backend</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Kriteria</th><th>Go (dipakai)</th><th>Node + Express</th><th>Java + Spring Boot</th></tr></thead>
+    <tbody>
+      <tr><td>Dependency awal</td><td class="win">Nol: cukup standard library</td><td>Express dan paket pendukung lewat npm</td><td>Starter dan konfigurasi framework</td></tr>
+      <tr><td>Hasil build</td><td class="win">Satu binary statis</td><td>Source + node_modules + runtime Node</td><td>JAR + JVM</td></tr>
+      <tr><td>Concurrency</td><td class="win">Goroutine dan mutex bawaan</td><td>Event loop satu thread</td><td>Thread pool</td></tr>
+      <tr><td>Cocok untuk</td><td class="win">API kecil yang ingin ringan dan mudah dibaca</td><td>Tim yang sudah akrab JavaScript</td><td>Sistem besar dengan ekosistem enterprise</td></tr>
+    </tbody></table></div>
+  <p class="note">Bukan berarti yang lain buruk. Untuk tim yang sudah mahir Node atau Spring, itu pilihan yang wajar juga.</p>
+  <h3 style="margin:26px 0 10px">Kenapa Docker (dan kapan tidak)</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Kriteria</th><th>Pakai Docker</th><th>Tanpa Docker</th></tr></thead>
+    <tbody>
+      <tr><td>Persiapan</td><td class="win">Cukup Docker terpasang</td><td>Pasang Go 1.22 atau lebih baru</td></tr>
+      <tr><td>Versi lingkungan</td><td class="win">Terkunci di Dockerfile, sama di semua mesin</td><td>Tergantung mesin masing-masing</td></tr>
+      <tr><td>Keamanan dasar</td><td class="win">Jalan sebagai user non-root di container</td><td>Proses biasa di mesinmu</td></tr>
+      <tr><td>Iterasi saat ngoding</td><td>Perlu build ulang image tiap perubahan</td><td class="win"><code>go run</code> langsung</td></tr>
+    </tbody></table></div>
+  <p class="note">Praktisnya: ngoding pakai <code>go run</code>, kirim ke orang lain atau server pakai Docker.</p>
+</div></section>
+
+<section id="alur"><div class="wrap">
+  <div class="eyebrow">Cerita pengguna</div>
+  <h2>Satu hari peserta, dari buka app sampai ketuk notifikasi</h2>
+  <p class="lede">Klik langkah mana saja untuk melompat ke flow teknisnya.</p>
+  <div class="journey" id="journey"></div>
+</div></section>
+
+<section id="flow"><div class="wrap">
+  <div class="eyebrow">Flow teknis</div>
+  <h2>Diagram sequence yang bisa diputar</h2>
+  <p class="lede">Tekan Putar atau pakai tombol panah kiri/kanan. Klik panah di diagram untuk melompat, dan klik chip kartu untuk membuka penjelasan konsepnya.</p>
+  <div class="tabs" id="flowtabs" role="tablist" aria-label="Pilih flow"></div>
+  <div class="flowbox" id="flowbox">
+    <div class="diagram" id="diagram"></div>
+    <div class="side">
+      <div class="cap" id="cap" aria-live="polite"></div>
+      <div class="ctrl">
+        <button class="btn sm" id="fprev" type="button">← Sebelumnya</button>
+        <button class="btn sm primary" id="fplay" type="button">▶ Putar</button>
+        <button class="btn sm" id="fnext" type="button">Berikutnya →</button>
+        <button class="btn sm" id="freset" type="button">Ulang</button>
+        <span class="legend"><span><i class="k-req"></i>request</span><span><i class="k-ret i-ret"></i>return</span><span><i class="k-db"></i>akses data</span><span><i class="k-err"></i>error</span></span>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section id="konsep"><div class="wrap">
+  <div class="eyebrow">Kartu konsep</div>
+  <h2>Pola yang benar-benar dipakai di kode</h2>
+  <p class="lede">Setiap kartu memuat kode asli beserta path dan nomor barisnya. Tandai yang sudah kamu pahami; progresnya tersimpan di browser ini.</p>
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="grid"></div>
+</div></section>
+
+<section id="peta"><div class="wrap">
+  <div class="eyebrow">Peta folder</div>
+  <h2>Di mana semuanya tinggal</h2>
+  <p class="lede">Klik sebuah baris untuk membuka kartu atau flow yang paling terkait.</p>
+  <div class="tree" id="tree"></div>
+</div></section>
+
+<section id="jalankan"><div class="wrap">
+  <div class="eyebrow">Praktik</div>
+  <h2>Cara menjalankan</h2>
+  <p class="lede">Mulai dari backend, lalu app Flutter. Backend lebih dulu supaya app punya data untuk dimuat.</p>
+  <h3 style="margin-bottom:12px">1. Backend (Go)</h3>
+  <div class="tabs" id="runtabs" role="tablist" aria-label="Cara menjalankan backend"></div>
+  <div class="steps" id="runsteps"></div>
+  <h3 style="margin:30px 0 12px">2. App (Flutter)</h3>
+  <div class="steps" id="appsteps"></div>
+  <h3 style="margin:30px 0 12px">Error yang sering muncul</h3>
+  <div class="trouble" id="trouble"></div>
+</div></section>
+</main>
+<footer><div class="wrap">Semua kode di halaman ini diekstrak otomatis dari file project saat halaman dibuat, jadi path dan nomor barisnya mengikuti versi project saat itu.</div></footer>
+
+<div class="ov" id="ov" hidden><div class="modal" id="ovbox"></div></div>
+<script>
+const SNIP = {"embed": {"file": "rapim_backend/internal/api/docs.go", "from": 3, "to": 16, "code": "import (\n\t_ \"embed\"\n\t\"net/http\"\n)\n\n//go:embed docs/index.html\nvar docsHTML []byte\n\n// serveDocs serves the embedded API documentation page at /docs.\nfunc serveDocs(w http.ResponseWriter, r *http.Request) {\n\tw.Header().Set(\"Content-Type\", \"text/html; charset=utf-8\")\n\tw.Header().Set(\"Cache-Control\", \"no-cache\")\n\t_, _ = w.Write(docsHTML)\n}", "lang": "go"}, "router": {"file": "rapim_backend/internal/api/router.go", "from": 12, "to": 22, "code": "mux := http.NewServeMux()\n\nmux.HandleFunc(\"GET /api/health\", h.Health)\n\nmux.HandleFunc(\"GET /api/profile\", h.GetProfile)\nmux.HandleFunc(\"GET /api/akhlak\", h.GetAkhlak)\n\nmux.HandleFunc(\"GET /api/news\", h.ListNews)\nmux.HandleFunc(\"GET /api/news/{id}\", h.GetNews)\n\nmux.HandleFunc(\"GET /api/rundown\", h.ListRundown)", "lang": "go"}, "router_docs": {"file": "rapim_backend/internal/api/router.go", "from": 53, "to": 57, "code": "// Human-friendly API documentation (embedded HTML).\nmux.HandleFunc(\"GET /docs\", serveDocs)\nmux.HandleFunc(\"GET /{$}\", func(w http.ResponseWriter, r *http.Request) {\n\thttp.Redirect(w, r, \"/docs\", http.StatusFound)\n})", "lang": "go"}, "di": {"file": "rapim_backend/internal/api/handlers.go", "from": 15, "to": 18, "code": "// Handler holds dependencies shared by all endpoint handlers.\ntype Handler struct {\n\tstore *store.Store\n}", "lang": "go"}, "di_new": {"file": "rapim_backend/internal/api/handlers.go", "from": 20, "to": 22, "code": "func NewHandler(s *store.Store) *Handler {\n\treturn &Handler{store: s}\n}", "lang": "go"}, "store_struct": {"file": "rapim_backend/internal/store/store.go", "from": 43, "to": 65, "code": "type Store struct {\n\tmu  sync.RWMutex\n\tcfg Config\n\n\tprofile       models.Profile\n\takhlak        []models.AkhlakValue\n\tnews          []models.NewsItem\n\trundown       []models.RundownDay\n\tgallery       []models.GalleryItem\n\tfeedback      []models.FeedbackItem\n\tcontent       []models.ContentFile\n\tboeQuestions  []models.QaItem\n\tattendance    []models.AttendanceRecord\n\tnotifications []models.NotificationItem\n\tsettings      models.Settings\n\thelpFaqs      []models.QaItem\n\tlocation      models.Location\n\tselfieFrames  []string\n\tdevices       map[string]models.Device\n\n\tnextBoeID   int\n\tnextNotifID int\n}", "lang": "go"}, "checkin_store": {"file": "rapim_backend/internal/store/store.go", "from": 329, "to": 371, "code": "// CheckIn marks the next pending attendance record as present if the\n// scanned QR value matches this user's expected token and, while the\n// geofence is enabled, the attendee is within the venue radius.\n//\n// lat/lng are the attendee's reported position. Errors: ErrInvalidQR,\n// ErrLocationRequired, *OutsideGeofenceError, ErrNothingPending.\n//\n// Replace the QR comparison with a real per-session token lookup once you\n// have a database. The position is client-reported, so treat the geofence as\n// a soft control: it stops honest mistakes, not a determined spoofer.\nfunc (s *Store) CheckIn(qrValue string, lat, lng *float64) (models.AttendanceRecord, error) {\n\ts.mu.Lock()\n\tdefer s.mu.Unlock()\n\n\texpected := \"RAPIM-ATTENDANCE:\" + s.profile.Name\n\tif qrValue != expected {\n\t\treturn models.AttendanceRecord{}, ErrInvalidQR\n\t}\n\n\tif s.cfg.GeofenceEnabled {\n\t\tif lat == nil || lng == nil || !geo.ValidCoordinate(*lat, *lng) {\n\t\t\treturn models.AttendanceRecord{}, ErrLocationRequired\n\t\t}\n\t\tdistance := geo.DistanceMeters(*lat, *lng, s.location.Lat, s.location.Lng)\n\t\tif distance > float64(s.location.RadiusMeters) {\n\t\t\treturn models.AttendanceRecord{}, &OutsideGeofenceError{\n\t\t\t\tDistanceMeters: distance,\n\t\t\t\tRadiusMeters:   s.location.RadiusMeters,\n\t\t\t}\n\t\t}\n\t}\n\n\tfor i := range s.attendance {\n\t\tif s.attendance[i].Status == models.AttendancePending {\n\t\t\tnow := time.Now()\n\t\t\ts.attendance[i].Status = models.AttendancePresent\n\t\t\ts.attendance[i].CheckedInAt = &now\n\t\t\ts.attendance[i].Subtitle = fmt.Sprintf(\"Hadir %s\", now.Format(\"15.04\"))\n\t\t\treturn s.attendance[i], nil\n\t\t}\n\t}\n\treturn models.AttendanceRecord{}, ErrNothingPending\n}", "lang": "go"}, "errors_store": {"file": "rapim_backend/internal/store/store.go", "from": 25, "to": 30, "code": "// Check-in failures. OutsideGeofenceError carries the measured distance.\nvar (\n\tErrInvalidQR        = errors.New(\"invalid qr value\")\n\tErrLocationRequired = errors.New(\"location required\")\n\tErrNothingPending   = errors.New(\"no pending attendance\")\n)", "lang": "go"}, "outside_err": {"file": "rapim_backend/internal/store/store.go", "from": 32, "to": 37, "code": "// OutsideGeofenceError is returned by CheckIn when the attendee is too far\n// from the venue.\ntype OutsideGeofenceError struct {\n\tDistanceMeters float64\n\tRadiusMeters   int\n}", "lang": "go"}, "checkin_handler": {"file": "rapim_backend/internal/api/handlers.go", "from": 112, "to": 136, "code": "func (h *Handler) CheckIn(w http.ResponseWriter, r *http.Request) {\n\tvar req models.CheckInRequest\n\tif err := decodeJSON(r, &req); err != nil {\n\t\twriteError(w, http.StatusBadRequest, \"invalid request body\")\n\t\treturn\n\t}\n\trecord, err := h.store.CheckIn(req.QRValue, req.Lat, req.Lng)\n\tif err != nil {\n\t\tresp, known := checkInFailure(err)\n\t\tif !known {\n\t\t\twriteError(w, http.StatusInternalServerError, \"check-in failed\")\n\t\t\treturn\n\t\t}\n\t\t// Rejections are a normal outcome, so they stay HTTP 200 with\n\t\t// success=false and a machine-readable code.\n\t\twriteJSON(w, http.StatusOK, resp)\n\t\treturn\n\t}\n\twriteJSON(w, http.StatusOK, models.CheckInResponse{\n\t\tSuccess: true,\n\t\tCode:    models.CheckInOK,\n\t\tMessage: \"Presensi berhasil dicatat\",\n\t\tRecord:  &record,\n\t})\n}", "lang": "go"}, "checkin_failure": {"file": "rapim_backend/internal/api/handlers.go", "from": 138, "to": 169, "code": "// checkInFailure maps a store error to the response body. known is false for\n// errors that are not expected rejections.\nfunc checkInFailure(err error) (resp models.CheckInResponse, known bool) {\n\tvar outside *store.OutsideGeofenceError\n\tswitch {\n\tcase errors.Is(err, store.ErrInvalidQR):\n\t\treturn models.CheckInResponse{\n\t\t\tCode:    models.CheckInInvalidQR,\n\t\t\tMessage: \"QR code tidak valid\",\n\t\t}, true\n\tcase errors.Is(err, store.ErrLocationRequired):\n\t\treturn models.CheckInResponse{\n\t\t\tCode:    models.CheckInLocationRequired,\n\t\t\tMessage: \"Lokasi diperlukan untuk presensi. Aktifkan GPS dan izinkan akses lokasi.\",\n\t\t}, true\n\tcase errors.As(err, &outside):\n\t\tdistance := outside.DistanceMeters\n\t\treturn models.CheckInResponse{\n\t\t\tCode: models.CheckInOutsideGeofence,\n\t\t\tMessage: fmt.Sprintf(\"Kamu berada sekitar %.0f m dari lokasi acara (maksimal %d m).\",\n\t\t\t\tdistance, outside.RadiusMeters),\n\t\t\tDistanceMeters: &distance,\n\t\t\tRadiusMeters:   outside.RadiusMeters,\n\t\t}, true\n\tcase errors.Is(err, store.ErrNothingPending):\n\t\treturn models.CheckInResponse{\n\t\t\tCode:    models.CheckInNothingPending,\n\t\t\tMessage: \"Semua presensi sudah tercatat\",\n\t\t}, true\n\t}\n\treturn models.CheckInResponse{}, false\n}", "lang": "go"}, "haversine": {"file": "rapim_backend/internal/geo/geo.go", "from": 8, "to": 21, "code": "// DistanceMeters returns the great-circle distance in meters between two\n// WGS-84 coordinates using the haversine formula. Plenty accurate for a\n// \"is the attendee within a few hundred meters of the venue\" check.\nfunc DistanceMeters(lat1, lng1, lat2, lng2 float64) float64 {\n\tphi1 := toRad(lat1)\n\tphi2 := toRad(lat2)\n\tdPhi := toRad(lat2 - lat1)\n\tdLambda := toRad(lng2 - lng1)\n\n\ta := math.Sin(dPhi/2)*math.Sin(dPhi/2) +\n\t\tmath.Cos(phi1)*math.Cos(phi2)*math.Sin(dLambda/2)*math.Sin(dLambda/2)\n\tc := 2 * math.Atan2(math.Sqrt(a), math.Sqrt(1-a))\n\treturn earthRadiusMeters * c\n}", "lang": "go"}, "middleware": {"file": "rapim_backend/internal/api/middleware.go", "from": 12, "to": 26, "code": "// withCORS allows requests from any origin. Tighten this to your real\n// app's origin(s) before shipping to production.\nfunc withCORS(next http.Handler) http.Handler {\n\treturn http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\tw.Header().Set(\"Access-Control-Allow-Origin\", \"*\")\n\t\tw.Header().Set(\"Access-Control-Allow-Methods\", \"GET, POST, PUT, PATCH, DELETE, OPTIONS\")\n\t\tw.Header().Set(\"Access-Control-Allow-Headers\", \"Content-Type, Authorization\")\n\n\t\tif r.Method == http.MethodOptions {\n\t\t\tw.WriteHeader(http.StatusNoContent)\n\t\t\treturn\n\t\t}\n\t\tnext.ServeHTTP(w, r)\n\t})\n}", "lang": "go"}, "logging": {"file": "rapim_backend/internal/api/middleware.go", "from": 28, "to": 35, "code": "// withLogging prints a one-line summary of every request.\nfunc withLogging(next http.Handler) http.Handler {\n\treturn http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\tstart := time.Now()\n\t\tnext.ServeHTTP(w, r)\n\t\tlog.Printf(\"%s %s %s\", r.Method, r.URL.Path, time.Since(start))\n\t})\n}", "lang": "go"}, "router_wrap": {"file": "rapim_backend/internal/api/router.go", "from": 65, "to": 65, "code": "return withLogging(withCORS(mux))", "lang": "go"}, "decode": {"file": "rapim_backend/internal/api/middleware.go", "from": 54, "to": 60, "code": "// decodeJSON reads and decodes a JSON request body into v.\nfunc decodeJSON(r *http.Request, v any) error {\n\tdefer r.Body.Close()\n\tdec := json.NewDecoder(r.Body)\n\tdec.DisallowUnknownFields()\n\treturn dec.Decode(v)\n}", "lang": "go"}, "register_device": {"file": "rapim_backend/internal/store/store.go", "from": 447, "to": 462, "code": "// RegisterDevice stores (or refreshes) a push token. Registering the same\n// token twice is idempotent and keeps the original registration time.\nfunc (s *Store) RegisterDevice(token, platform string) models.Device {\n\ts.mu.Lock()\n\tdefer s.mu.Unlock()\n\tif s.devices == nil {\n\t\ts.devices = make(map[string]models.Device)\n\t}\n\td, ok := s.devices[token]\n\tif !ok {\n\t\td = models.Device{Token: token, RegisteredAt: time.Now()}\n\t}\n\td.Platform = platform\n\ts.devices[token] = d\n\treturn d\n}", "lang": "go"}, "register_handler": {"file": "rapim_backend/internal/api/handlers.go", "from": 237, "to": 254, "code": "func (h *Handler) RegisterDevice(w http.ResponseWriter, r *http.Request) {\n\tvar req models.DeviceRegistration\n\tif err := decodeJSON(r, &req); err != nil {\n\t\twriteError(w, http.StatusBadRequest, \"invalid request body\")\n\t\treturn\n\t}\n\treq.Token = strings.TrimSpace(req.Token)\n\treq.Platform = strings.ToLower(strings.TrimSpace(req.Platform))\n\tif req.Token == \"\" {\n\t\twriteError(w, http.StatusUnprocessableEntity, \"token must not be empty\")\n\t\treturn\n\t}\n\tif !validPlatforms[req.Platform] {\n\t\twriteError(w, http.StatusUnprocessableEntity, \"platform must be android or ios\")\n\t\treturn\n\t}\n\twriteJSON(w, http.StatusCreated, h.store.RegisterDevice(req.Token, req.Platform))\n}", "lang": "go"}, "main_env": {"file": "rapim_backend/cmd/server/main.go", "from": 26, "to": 34, "code": "// GEOFENCE_ENABLED=false lets you test check-in from anywhere (default: true).\ngeofence := true\nif v := os.Getenv(\"GEOFENCE_ENABLED\"); v != \"\" {\n\tparsed, err := strconv.ParseBool(v)\n\tif err != nil {\n\t\tlog.Fatalf(\"invalid GEOFENCE_ENABLED %q: %v\", v, err)\n\t}\n\tgeofence = parsed\n}", "lang": "go"}, "main_srv": {"file": "rapim_backend/cmd/server/main.go", "from": 39, "to": 46, "code": "srv := &http.Server{\n\tAddr:              \":\" + port,\n\tHandler:           router,\n\tReadHeaderTimeout: 5 * time.Second,\n\tReadTimeout:       15 * time.Second,\n\tWriteTimeout:      15 * time.Second,\n\tIdleTimeout:       60 * time.Second,\n}", "lang": "go"}, "test_boundary": {"file": "rapim_backend/internal/api/api_test.go", "from": 93, "to": 113, "code": "func TestCheckInJustInsideAndJustOutside(t *testing.T) {\n\t// 0.0025 deg latitude ~ 278 m (inside 300); 0.0035 ~ 389 m (outside).\n\ttests := []struct {\n\t\tname string\n\t\tlat  string\n\t\twant string\n\t}{\n\t\t{\"278 m\", \"-6.228015\", models.CheckInOK},\n\t\t{\"389 m\", \"-6.227015\", models.CheckInOutsideGeofence},\n\t}\n\tfor _, tc := range tests {\n\t\tt.Run(tc.name, func(t *testing.T) {\n\t\t\th := newServer(true)\n\t\t\tbody := `{\"qrValue\":\"` + validQR + `\",\"lat\":` + tc.lat + `,\"lng\":106.818002}`\n\t\t\tresp := decodeCheckIn(t, post(t, h, \"/api/presence/checkin\", body))\n\t\t\tif resp.Code != tc.want {\n\t\t\t\tt.Fatalf(\"code = %q, want %q (%+v)\", resp.Code, tc.want, resp)\n\t\t\t}\n\t\t})\n\t}\n}", "lang": "go"}, "test_helpers": {"file": "rapim_backend/internal/api/api_test.go", "from": 20, "to": 22, "code": "func newServer(geofence bool) http.Handler {\n\treturn NewRouter(store.NewWithConfig(store.Config{GeofenceEnabled: geofence}))\n}", "lang": "go"}, "dockerfile": {"file": "rapim_backend/Dockerfile", "from": 1, "to": 16, "code": "# --- build stage ---\nFROM golang:1.22-alpine AS build\nWORKDIR /src\nCOPY go.mod ./\nCOPY . .\nRUN CGO_ENABLED=0 go build -o /out/rapim-server ./cmd/server\n\n# --- run stage ---\nFROM alpine:3.20\nRUN adduser -D -u 10001 appuser\nCOPY --from=build /out/rapim-server /usr/local/bin/rapim-server\nUSER appuser\nENV PORT=8080\nEXPOSE 8080\nENTRYPOINT [\"/usr/local/bin/rapim-server\"]", "lang": "text"}, "path_value": {"file": "rapim_backend/internal/api/handlers.go", "from": 256, "to": 262, "code": "func (h *Handler) UnregisterDevice(w http.ResponseWriter, r *http.Request) {\n\tif !h.store.UnregisterDevice(r.PathValue(\"token\")) {\n\t\twriteError(w, http.StatusNotFound, \"device not found\")\n\t\treturn\n\t}\n\tw.WriteHeader(http.StatusNoContent)\n}", "lang": "go"}, "singleton_api": {"file": "rapim_app/lib/services/api_client.dart", "from": 18, "to": 21, "code": "/// Thin JSON-over-HTTP client for the Go backend (see rapim_backend).\nclass ApiClient {\n  ApiClient._();\n  static final ApiClient instance = ApiClient._();", "lang": "dart"}, "singleton": {"file": "rapim_app/lib/models/app_data.dart", "from": 1, "to": 4, "code": "/// Placeholder in-memory \"backend\". Replace the values here (or better,\n/// load them from your own API / local storage) once you wire up real data.\nclass AppData {\n  AppData._();", "lang": "dart"}, "ext_head": {"file": "rapim_app/lib/services/data_sync.dart", "from": 6, "to": 13, "code": "/// Loads data from the Go backend into [AppData] and sends user actions back.\n///\n/// If the server can't be reached, [AppData] keeps its built-in dummy data\n/// and `online` stays false, so the app still works offline / in demos.\nextension AppDataSync on AppData {\n  /// Fetches everything in parallel. Each endpoint is applied independently,\n  /// so one failing endpoint doesn't wipe the rest. Returns [online].\n  Future<bool> load() async {", "lang": "dart"}, "load_parallel": {"file": "rapim_app/lib/services/data_sync.dart", "from": 14, "to": 42, "code": "final api = ApiClient.instance;\n\nFuture<dynamic> tryGet(String path) async {\n  try {\n    return await api.get(path);\n  } on ApiException {\n    return null;\n  }\n}\n\nfinal r = await Future.wait<dynamic>([\n  tryGet('/api/profile'), // 0\n  tryGet('/api/presence'), // 1\n  tryGet('/api/location'), // 2\n  tryGet('/api/news'), // 3\n  tryGet('/api/rundown'), // 4\n  tryGet('/api/gallery'), // 5\n  tryGet('/api/feedback'), // 6\n  tryGet('/api/content'), // 7\n  tryGet('/api/askboe'), // 8\n  tryGet('/api/attendance'), // 9\n  tryGet('/api/notifications'), // 10\n  tryGet('/api/help'), // 11\n  tryGet('/api/selfie/frames'), // 12\n  tryGet('/api/settings'), // 13\n]);\n\nonline = r.any((e) => e != null);\nif (!online) return false;", "lang": "dart"}, "send": {"file": "rapim_app/lib/services/api_client.dart", "from": 53, "to": 82, "code": "Future<dynamic> _send(Future<http.Response> Function() request) async {\n  final http.Response res;\n  try {\n    res = await request().timeout(_timeout);\n  } on TimeoutException {\n    throw const ApiException('Server tidak merespons. Coba lagi.');\n  } catch (_) {\n    // SocketException / ClientException / handshake errors, etc.\n    throw const ApiException('Tidak bisa terhubung ke server.');\n  }\n\n  final text = utf8.decode(res.bodyBytes);\n  dynamic decoded;\n  if (text.isNotEmpty) {\n    try {\n      decoded = jsonDecode(text);\n    } on FormatException {\n      throw ApiException('Respons server tidak valid.',\n          statusCode: res.statusCode);\n    }\n  }\n\n  if (res.statusCode >= 400) {\n    final message = decoded is Map && decoded['error'] is String\n        ? decoded['error'] as String\n        : 'Terjadi kesalahan (${res.statusCode}).';\n    throw ApiException(message, statusCode: res.statusCode);\n  }\n  return decoded;\n}", "lang": "dart"}, "api_exception": {"file": "rapim_app/lib/services/api_client.dart", "from": 8, "to": 16, "code": "/// Thrown for network failures, timeouts and non-2xx responses.\nclass ApiException implements Exception {\n  final String message;\n  final int? statusCode;\n  const ApiException(this.message, {this.statusCode});\n\n  @override\n  String toString() => 'ApiException($statusCode): $message';\n}", "lang": "dart"}, "optimistic": {"file": "rapim_app/lib/screens/settings_screen.dart", "from": 20, "to": 36, "code": "/// Applies the change optimistically and rolls back if the server rejects it.\nFuture<void> _update(AppSettings next) async {\n  final previous = _settings;\n  setState(() => _settings = next);\n  try {\n    await AppData.instance.saveSettings(next);\n    if (next.pushNotifications != previous.pushNotifications) {\n      await _applyPushSetting(next.pushNotifications);\n    }\n  } on ApiException catch (e) {\n    if (!mounted) return;\n    setState(() => _settings = previous);\n    ScaffoldMessenger.of(context).showSnackBar(\n      SnackBar(content: Text('Gagal menyimpan: ${e.message}')),\n    );\n  }\n}", "lang": "dart"}, "shell": {"file": "rapim_app/lib/router/app_router.dart", "from": 43, "to": 53, "code": "// Bottom-nav tabs. Each tab keeps its own state while you switch.\nStatefulShellRoute.indexedStack(\n  builder: (context, state, navigationShell) =>\n      MainScaffold(navigationShell: navigationShell),\n  branches: [\n    StatefulShellBranch(routes: [\n      GoRoute(\n        path: AppRoutes.home,\n        builder: (context, state) => const HomeScreen(),\n      ),\n    ]),", "lang": "dart"}, "tab_switch": {"file": "rapim_app/lib/widgets/main_scaffold.dart", "from": 52, "to": 56, "code": "// Tapping the active tab again returns to that tab's root.\nonTap: () => navigationShell.goBranch(\n  i,\n  initialLocation: i == currentIndex,\n),", "lang": "dart"}, "deeplink": {"file": "rapim_app/lib/router/deep_links.dart", "from": 38, "to": 55, "code": "/// Opens [link] inside the app. Returns false if it is not an app link.\nstatic bool open(BuildContext context, String link) =>\n    openOn(GoRouter.of(context), link);\n\n/// Same as [open] but without a BuildContext — used by notification taps\n/// (local + FCM), which arrive outside the widget tree.\nstatic bool openOn(GoRouter router, String link) {\n  final location = toLocation(link);\n  if (location == null) return false;\n\n  final path = Uri.parse(location).path;\n  if (AppRoutes.tabs.contains(path)) {\n    router.go(location);\n  } else {\n    router.push(location);\n  }\n  return true;\n}", "lang": "dart"}, "deeplink_loc": {"file": "rapim_app/lib/router/deep_links.dart", "from": 25, "to": 36, "code": "/// Turns `rapim://app/rundown?x=1` into the router location `/rundown?x=1`.\n/// Returns null if [link] is not a RAPIM app link.\nstatic String? toLocation(String link) {\n  final uri = Uri.tryParse(link);\n  if (uri == null) return null;\n  if (uri.scheme != AppConfig.deepLinkScheme ||\n      uri.host != AppConfig.deepLinkHost) {\n    return null;\n  }\n  final path = uri.path.isEmpty ? AppRoutes.home : uri.path;\n  return uri.hasQuery ? '$path?${uri.query}' : path;\n}", "lang": "dart"}, "location": {"file": "rapim_app/lib/services/location_service.dart", "from": 59, "to": 91, "code": "/// Checks service + permission (asking if needed), then reads one position.\nstatic Future<LocationResult> getCurrentPosition() async {\n  try {\n    final serviceEnabled = await Geolocator.isLocationServiceEnabled();\n    if (!serviceEnabled) {\n      return const LocationResult.failure(LocationStatus.serviceDisabled);\n    }\n\n    var permission = await Geolocator.checkPermission();\n    if (permission == LocationPermission.denied) {\n      permission = await Geolocator.requestPermission();\n    }\n    if (permission == LocationPermission.denied) {\n      return const LocationResult.failure(LocationStatus.permissionDenied);\n    }\n    if (permission == LocationPermission.deniedForever) {\n      return const LocationResult.failure(\n          LocationStatus.permissionDeniedForever);\n    }\n\n    final position = await Geolocator.getCurrentPosition(\n      locationSettings: const LocationSettings(\n        accuracy: LocationAccuracy.high,\n        timeLimit: Duration(seconds: 15),\n      ),\n    );\n    return LocationResult.ok(position);\n  } on TimeoutException {\n    return const LocationResult.failure(LocationStatus.timeout);\n  } catch (_) {\n    return const LocationResult.failure(LocationStatus.error);\n  }\n}", "lang": "dart"}, "presence_gate": {"file": "rapim_app/lib/screens/presence_screen.dart", "from": 28, "to": 72, "code": "Future<void> _onScanPressed() async {\n  if (_checking) return;\n\n  if (!AppConfig.geofenceEnabled) {\n    await _openScanner(null, null);\n    return;\n  }\n\n  setState(() => _checking = true);\n  final result = await LocationService.getCurrentPosition();\n  if (!mounted) return;\n  setState(() => _checking = false);\n\n  if (!result.isOk) {\n    showLocationProblemSnackBar(context, result);\n    return;\n  }\n\n  if (result.isMocked) {\n    ScaffoldMessenger.of(context).showSnackBar(\n      const SnackBar(\n        content: Text(\n          'Lokasi palsu (mock location) terdeteksi. Matikan lalu coba lagi.',\n        ),\n      ),\n    );\n    return;\n  }\n\n  final data = AppData.instance;\n  final position = result.position!;\n  final distance = LocationService.distanceMeters(\n    position.latitude,\n    position.longitude,\n    data.locationLat,\n    data.locationLng,\n  );\n\n  if (distance > data.geofenceRadiusMeters) {\n    await _showTooFarDialog(distance, data.geofenceRadiusMeters);\n    return;\n  }\n\n  await _openScanner(position.latitude, position.longitude);\n}", "lang": "dart"}, "scanner_push": {"file": "rapim_app/lib/screens/presence_screen.dart", "from": 75, "to": 79, "code": "// Plain Navigator push (not a router path) so the scanner can't be\n// opened by a deep link and skip the geofence check above.\nfinal scanned = await Navigator.of(context).push<String>(\n  MaterialPageRoute(builder: (_) => const QrScannerScreen()),\n);", "lang": "dart"}, "ongoing": {"file": "rapim_app/lib/services/notification_service.dart", "from": 124, "to": 146, "code": "await _plugin.show(\n  _ongoingId,\n  'RAPIM TelkomGroup · ${data.locationName}',\n  body,\n  const NotificationDetails(\n    android: AndroidNotificationDetails(\n      _ongoingChannel,\n      'Mode Acara',\n      channelDescription: 'Notifikasi tetap selama acara RAPIM berlangsung',\n      importance: Importance.low,\n      priority: Priority.low,\n      ongoing: true,\n      autoCancel: false,\n      onlyAlertOnce: true,\n      playSound: false,\n      enableVibration: false,\n      showWhen: false,\n      category: AndroidNotificationCategory.status,\n      visibility: NotificationVisibility.public,\n    ),\n  ),\n  payload: link,\n);", "lang": "dart"}, "ongoing_text": {"file": "rapim_app/lib/services/notification_service.dart", "from": 105, "to": 111, "code": "AttendanceRecord? pending;\nfor (final r in data.attendanceRecords) {\n  if (r.status == AttendanceStatus.pending) {\n    pending = r;\n    break;\n  }\n}", "lang": "dart"}, "push_init": {"file": "rapim_app/lib/services/push_service.dart", "from": 46, "to": 66, "code": "FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);\n\n// Foreground: Android doesn't show these, so show our own heads-up.\nFirebaseMessaging.onMessage.listen((m) {\n  final n = m.notification;\n  NotificationService.showAlert(\n    title: n?.title ?? m.data['title'] as String? ?? 'RAPIM',\n    body: n?.body ?? m.data['body'] as String? ?? '',\n    link: m.data['link'] as String?,\n  );\n});\n\n// Tapped while the app was in the background.\nFirebaseMessaging.onMessageOpenedApp\n    .listen((m) => NotificationService.openLink(m.data['link'] as String?));\n\n// Tapped while the app was terminated.\nfinal initial = await fcm.getInitialMessage();\nif (initial != null) {\n  NotificationService.queueLink(initial.data['link'] as String?);\n}", "lang": "dart"}, "push_bg": {"file": "rapim_app/lib/services/push_service.dart", "from": 13, "to": 21, "code": "/// Runs in its own isolate when a data-only push arrives while the app is\n/// in the background/terminated. System-displayed \"notification\" messages\n/// need no code. Must be a top-level function.\n@pragma('vm:entry-point')\nFuture<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {\n  try {\n    await Firebase.initializeApp();\n  } catch (_) {}\n}", "lang": "dart"}, "push_besteffort": {"file": "rapim_app/lib/services/push_service.dart", "from": 35, "to": 42, "code": "/// Call once from main() before runApp.\nstatic Future<void> init() async {\n  try {\n    await Firebase.initializeApp();\n  } catch (e) {\n    developer.log('Firebase not configured — push disabled ($e)');\n    return;\n  }", "lang": "dart"}, "config": {"file": "rapim_app/lib/config/app_config.dart", "from": 9, "to": 18, "code": "/// When true, \"Scan QR Code\" only opens if the user is inside the venue radius.\nstatic const bool geofenceEnabled =\n    bool.fromEnvironment('GEOFENCE', defaultValue: true);\n\n/// Base URL of the Go backend. Default `10.0.2.2` is how the Android\n/// emulator reaches your computer's localhost. Override per device:\n///\n///   flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8080\nstatic const String apiBaseUrl =\n    String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:8080');", "lang": "dart"}, "parse_helpers": {"file": "rapim_app/lib/services/data_sync.dart", "from": 142, "to": 145, "code": "Iterable<Map<String, dynamic>> _maps(List l) =>\n    l.whereType<Map<String, dynamic>>();\n\nString _s(Map<String, dynamic> j, String k) => j[k] as String? ?? '';", "lang": "dart"}};
+/* Konten explainer. Kode TIDAK ada di sini: tiap kartu menunjuk id potongan kode (SNIP)
+   yang diekstrak otomatis dari file asli project oleh snippets.py. */
+const LAYERS = { go: "Go · backend", flutter: "Flutter · app" };
+
+const CONCEPTS = [
+/* ================= GO ================= */
+{ id: "embed", layer: "go", tag: "Infra", title: "go:embed — HTML docs di dalam binary",
+  sum: "Satu file HTML ikut ter-compile, tidak perlu folder static.",
+  snips: ["embed", "router_docs"], flows: ["docs"],
+  what: "<code>//go:embed</code> menyuruh compiler memasukkan isi file ke variabel saat build. Bayangkan menempelkan brosur langsung di dalam kotak produk: kotaknya dikirim, brosurnya pasti ikut.",
+  why: "Halaman <code>/docs</code> cuma satu file <code>index.html</code>. Dengan embed, <code>go run</code>, binary hasil <code>make build</code>, dan image Docker semuanya otomatis punya halaman docs tanpa menyalin folder tambahan.",
+  bad: "Tanpa embed, server membaca <code>docs/index.html</code> dari disk. Begitu binary dijalankan dari folder lain atau di container yang hanya berisi binary, hasilnya <code>/docs</code> 404 padahal di laptop lancar.",
+  qa: [["Apa bedanya go:embed dengan membaca file saat runtime?", "Embed dibaca saat compile dan jadi bagian binary, jadi tidak bergantung path atau file di server. Konsekuensinya, ubah HTML berarti build ulang."],
+       ["Kenapa import <code>_ \"embed\"</code> pakai underscore?", "Paketnya tidak dipanggil langsung. Import hanya dibutuhkan supaya direktif <code>//go:embed</code> aktif, jadi pakai blank identifier."]] },
+
+{ id: "route", layer: "go", tag: "Routing", title: "ServeMux method + path (Go 1.22)",
+  sum: "Pola seperti \"GET /api/news/{id}\" langsung di standard library.",
+  snips: ["router", "path_value"], flows: ["boot"], sim: "route",
+  what: "Sejak Go 1.22, <code>http.ServeMux</code> bisa mencocokkan <b>method</b> dan <b>wildcard path</b> sekaligus. Nilainya diambil dengan <code>r.PathValue(\"id\")</code>. Mirip daftar jalur di papan informasi stasiun: tiap jalur punya tujuan sendiri.",
+  why: "Backend ini sengaja hanya memakai standard library. Tidak perlu Gin/Fiber untuk 20-an endpoint, dan <code>go.mod</code> tetap tanpa dependency.",
+  bad: "Pakai Go lama (&lt; 1.22), pola <code>\"GET /api/news\"</code> tidak dikenali dan server gagal start atau semua route salah. Karena itu <code>go.mod</code> menulis <code>go 1.22</code>.",
+  qa: [["Kapan sebaiknya pindah dari ServeMux ke framework?", "Saat butuh grup route bersarang, binding/validasi otomatis, atau middleware per-route yang banyak. Untuk API kecil, ServeMux sudah cukup."],
+       ["Apa yang terjadi kalau dua pola sama-sama cocok?", "Pola yang lebih spesifik menang. Di sini <code>\"/\"</code> hanya jadi penampung terakhir untuk 404 JSON."]] },
+
+{ id: "di", layer: "go", tag: "Arsitektur", title: "Dependency injection lewat constructor",
+  sum: "Handler menerima *store.Store, bukan membuatnya sendiri.",
+  snips: ["di", "di_new", "test_helpers"], flows: [],
+  what: "Dependency injection artinya objek diberi barang yang ia butuhkan dari luar. Seperti koki yang dikasih bahan oleh gudang, bukan yang pergi menanam sendiri.",
+  why: "Handler tidak tahu data disimpan di memori atau database. Di test, <code>newServer(geofence)</code> cukup membuat store baru dengan konfigurasi berbeda, lalu menyuntikkannya ke router.",
+  bad: "Kalau handler memanggil variabel global store, test saling mengotori data (check-in test A mengubah data test B) dan mengganti ke database berarti mengubah semua handler.",
+  qa: [["Kenapa bukan variabel global?", "Global membuat state tersembunyi dan test tidak bisa terisolasi. Constructor membuat dependency terlihat jelas."],
+       ["Apakah perlu interface untuk store?", "Berguna kalau ada banyak implementasi atau mock. Untuk project ini struct konkret sudah cukup; interface bisa ditambah saat database nyata masuk."]] },
+
+{ id: "mutex", layer: "go", tag: "Concurrency", title: "sync.RWMutex menjaga data bersama",
+  sum: "Setiap request berjalan di goroutine sendiri; data harus dikunci.",
+  snips: ["store_struct"], flows: ["checkin", "ask"], sim: "race",
+  what: "Go menjalankan tiap request di goroutine terpisah. <code>RWMutex</code> adalah kunci pintu: banyak pembaca boleh masuk bersamaan (<code>RLock</code>), tapi penulis (<code>Lock</code>) harus masuk sendirian. Seperti satu loket tanda tangan: yang menulis antre, yang cuma melihat daftar boleh ramai.",
+  why: "Store menyimpan slice dan map di memori. <code>CheckIn</code> membaca status pending lalu mengubahnya; kedua langkah itu harus terjadi tanpa disela request lain.",
+  bad: "Tanpa mutex, dua scan QR bersamaan sama-sama melihat <code>pending</code> dan sama-sama menulis <code>present</code>. Data bisa tertimpa, dan Go bisa panik dengan <i>concurrent map writes</i> pada map devices.",
+  qa: [["Kenapa RWMutex dan bukan Mutex biasa?", "Endpoint GET jauh lebih banyak dari POST. RLock memungkinkan pembaca paralel, hanya penulis yang eksklusif."],
+       ["Bagaimana mendeteksi race condition?", "Jalankan <code>go test -race ./...</code>. Race detector menandai akses data bersama tanpa sinkronisasi."]] },
+
+{ id: "errors", layer: "go", tag: "Error", title: "Sentinel error + typed error (errors.Is / errors.As)",
+  sum: "Store melapor alasan penolakan; handler menerjemahkannya.",
+  snips: ["errors_store", "outside_err", "checkin_failure"], flows: ["checkin"],
+  what: "<b>Sentinel error</b> adalah nilai tetap (<code>ErrInvalidQR</code>) yang dicek dengan <code>errors.Is</code>. <b>Typed error</b> membawa data tambahan (<code>OutsideGeofenceError</code> berisi jarak) dan diambil dengan <code>errors.As</code>. Seperti kode kasir: \"stok habis\" cukup satu kode, tapi \"selisih uang 5.000\" perlu angkanya.",
+  why: "Lapisan store tidak tahu soal HTTP. Ia hanya mengembalikan error bermakna; <code>checkInFailure</code> di handler yang memetakannya ke kode <code>invalid_qr</code>, <code>outside_geofence</code>, dst.",
+  bad: "Kalau store mengembalikan string error biasa, handler terpaksa membandingkan teks (<code>err.Error() == \"...\"</code>). Ubah satu kata pesan, semua pemetaan diam-diam rusak dan pengguna dapat error 500.",
+  qa: [["Kapan pakai errors.As, kapan errors.Is?", "<code>Is</code> untuk membandingkan dengan nilai error tertentu. <code>As</code> untuk mengambil error bertipe tertentu beserta field-nya."],
+       ["Kenapa OutsideGeofenceError pakai pointer receiver?", "Error dikembalikan sebagai <code>*OutsideGeofenceError</code>, jadi <code>errors.As</code> mencari target bertipe pointer yang sama."]] },
+
+{ id: "reject200", layer: "go", tag: "API design", title: "Penolakan normal = HTTP 200 + code",
+  sum: "QR salah atau di luar radius bukan error server.",
+  snips: ["checkin_handler"], flows: ["checkin"],
+  what: "Status HTTP menjawab \"apakah request diproses\", sedangkan hasil bisnis bisa dibawa di body (<code>success:false</code> + <code>code</code>). Mirip mesin tiket: kartu ditolak itu bukan mesin rusak.",
+  why: "App Flutter perlu membedakan <i>ditolak karena di luar area</i> (tampilkan jarak) dari <i>server error</i> (tampilkan \"coba lagi\"). Dengan <code>code</code> yang stabil, UI tidak perlu mengurai pesan teks.",
+  bad: "Kalau semua penolakan jadi 4xx/5xx, client menganggapnya kegagalan jaringan, melempar <code>ApiException</code>, dan pengguna melihat \"Terjadi kesalahan (422)\" padahal ia hanya berdiri 400 m dari venue.",
+  qa: [["Bukankah penolakan lebih cocok 4xx?", "Bisa, dan banyak API memilih 422. Pilihan di sini mempermudah client: 4xx/5xx khusus request rusak atau server bermasalah, hasil bisnis lewat <code>code</code>."],
+       ["Kapan tetap pakai 400?", "Saat body bukan JSON valid atau field tak dikenal. Itu salah format, bukan hasil bisnis."]] },
+
+{ id: "gates", layer: "go", tag: "Domain", title: "Urutan validasi: QR, lokasi, sesi pending",
+  sum: "Cek murah dulu, cek yang bergantung data belakangan.",
+  snips: ["checkin_store"], flows: ["checkin"], sim: "gates",
+  what: "Validasi berlapis seperti pemeriksaan di bandara: tiket dulu, lalu paspor, lalu pintu boarding. Satu gagal, proses berhenti dengan alasan yang jelas.",
+  why: "QR salah ditolak sebelum menghitung jarak. Lokasi baru dicek kalau geofence aktif (<code>s.cfg.GeofenceEnabled</code>). Sesi pending baru dicari kalau dua cek sebelumnya lolos. Urutannya juga menentukan pesan yang pengguna lihat.",
+  bad: "Kalau urutannya dibalik (cari sesi pending dulu lalu ubah status), orang yang di luar area bisa menandai sesi hadir sebelum cek lokasi gagal, sehingga data berubah padahal request ditolak.",
+  qa: [["Kenapa semua cek ada di dalam satu Lock?", "Supaya hasil cek dan perubahan status atomik. Tidak ada request lain yang menyelip di antaranya."],
+       ["Apa kelemahan geofence ini?", "Koordinat dilaporkan client, jadi bisa dipalsukan di perangkat yang di-root. Cukup untuk acara internal; untuk ketat perlu token QR yang berputar di lokasi."]] },
+
+{ id: "haversine", layer: "go", tag: "Domain", title: "Rumus haversine untuk jarak di bola bumi",
+  sum: "Jarak lurus dari dua pasang lat/lng, dalam meter.",
+  snips: ["haversine"], flows: ["checkin"], sim: "haversine",
+  what: "Bumi bulat, jadi jarak dua titik tidak bisa dihitung dengan Pythagoras biasa. Haversine menghitung panjang busur terpendek di permukaan bola, seperti benang yang direntangkan di atas bola dunia.",
+  why: "Geofence 300 m butuh jarak dalam meter dari koordinat GPS. Fungsi ini murni (tanpa efek samping), jadi mudah dites: ada test jarak, simetri, dan validasi koordinat di <code>geo_test.go</code>.",
+  bad: "Kalau jarak dihitung dengan selisih derajat mentah, 0,001° lintang dan 0,001° bujur dianggap sama padahal panjangnya berbeda, sehingga radius 300 m bukan lingkaran dan orang yang jujur ditolak.",
+  qa: [["Seberapa akurat haversine?", "Cukup untuk ratusan meter. Ia menganggap bumi bola sempurna, galatnya kecil dibanding akurasi GPS ponsel."],
+       ["Kenapa fungsi ini terpisah di paket geo?", "Logika matematika murni, tidak bergantung HTTP atau store. Bisa dites sendiri dan dipakai ulang."]] },
+
+{ id: "middleware", layer: "go", tag: "HTTP", title: "Middleware: pembungkus handler",
+  sum: "withLogging(withCORS(mux)) — lapisan seperti bawang.",
+  snips: ["middleware", "logging", "router_wrap"], flows: ["boot", "docs"], sim: "middleware",
+  what: "Middleware adalah fungsi yang menerima handler lalu mengembalikan handler baru dengan perilaku tambahan. Seperti satpam di pintu gedung: semua tamu lewat dia dulu sebelum sampai ke ruangan.",
+  why: "CORS dan logging berlaku untuk semua endpoint, jadi dipasang sekali di router, bukan diulang di tiap handler. Preflight <code>OPTIONS</code> langsung dijawab 204 di lapisan CORS.",
+  bad: "Tanpa CORS, halaman <code>/docs</code> yang dibuka dari origin lain (atau build web Flutter) gagal fetch dengan error CORS di console. Tanpa logging, tidak ada jejak request saat mencari bug.",
+  qa: [["Apa urutan eksekusi withLogging(withCORS(mux))?", "Logging paling luar: ia mencatat waktu mulai, memanggil CORS, lalu mux, dan menghitung durasi setelah semuanya kembali."],
+       ["Kenapa <code>Access-Control-Allow-Origin: *</code> perlu diganti saat produksi?", "Wildcard mengizinkan semua situs memanggil API dari browser. Produksi sebaiknya membatasi ke origin app sendiri."]] },
+
+{ id: "decode", layer: "go", tag: "HTTP", title: "Decode JSON ketat (DisallowUnknownFields)",
+  sum: "Field salah ketik langsung ketahuan sebagai 400.",
+  snips: ["decode"], flows: ["ask", "checkin"],
+  what: "Secara default decoder JSON diam saja kalau ada field yang tidak dikenal. <code>DisallowUnknownFields</code> membuatnya menolak. Seperti formulir yang menolak kolom yang tidak ada di daftar.",
+  why: "Kalau app mengirim <code>qrvalue</code> (salah huruf) bukan <code>qrValue</code>, request ditolak dengan 400 jelas, bukan lolos dengan QR kosong yang menghasilkan <code>invalid_qr</code> membingungkan.",
+  bad: "Tanpa ketat, typo field diterima sebagai nilai kosong. Bug muncul jauh dari penyebabnya dan makan waktu untuk dilacak.",
+  qa: [["Kenapa ada <code>defer r.Body.Close()</code>?", "Menutup body request agar koneksi dan resource dilepas dengan benar."],
+       ["Kekurangan DisallowUnknownFields?", "Client lama yang mengirim field tambahan jadi ditolak. Kompromi yang sengaja dipilih untuk API internal."]] },
+
+{ id: "idempotent", layer: "go", tag: "Domain", title: "Registrasi device yang idempotent",
+  sum: "Daftar token yang sama dua kali tidak membuat data ganda.",
+  snips: ["register_device", "register_handler"], flows: ["settings"], sim: "idem",
+  what: "Operasi idempotent memberi hasil akhir sama walau dipanggil berkali-kali. Seperti menekan tombol lift yang sudah menyala: lift tidak datang dua kali.",
+  why: "Token FCM didaftarkan setiap app start dan setiap token berganti. Map <code>devices[token]</code> menimpa entri lama dan mempertahankan <code>RegisteredAt</code> yang pertama.",
+  bad: "Kalau tiap panggilan menambah baris baru, satu HP muncul puluhan kali dan nanti pengiriman push menembak perangkat yang sama berulang-ulang.",
+  qa: [["Kenapa POST bisa idempotent?", "Idempotent soal efeknya, bukan verb-nya. Di sini kunci unik (token) menjamin satu entri per perangkat."],
+       ["Kenapa DELETE mengembalikan 404 kalau token tidak ada?", "Memberi tahu client bahwa tidak ada yang dihapus. Client app mengabaikannya karena tujuannya sudah tercapai."]] },
+
+{ id: "env", layer: "go", tag: "Infra", title: "Konfigurasi lewat env + timeout server",
+  sum: "PORT dan GEOFENCE_ENABLED, plus batas waktu http.Server.",
+  snips: ["main_env", "main_srv"], flows: [],
+  what: "Konfigurasi yang berbeda per lingkungan dibaca dari environment variable, bukan di-hardcode. Timeout pada <code>http.Server</code> membatasi berapa lama koneksi boleh menggantung.",
+  why: "<code>GEOFENCE_ENABLED=false</code> membiarkan kamu tes check-in dari rumah tanpa mengubah kode. Nilai tidak valid langsung <code>log.Fatalf</code> saat start supaya salah ketik ketahuan sejak awal.",
+  bad: "Tanpa timeout, klien lambat atau sengaja menggantung bisa menghabiskan koneksi server. Tanpa validasi env, <code>GEOFENCE_ENABLED=flase</code> diam-diam dianggap aktif dan tes dari rumah selalu ditolak.",
+  qa: [["Kenapa ReadHeaderTimeout dipisah?", "Melindungi dari klien yang mengirim header sangat lambat (serangan slowloris)."],
+       ["Kenapa gagal cepat (fail fast) saat env salah?", "Server yang berjalan dengan konfigurasi keliru lebih berbahaya daripada server yang tidak mau start."]] },
+
+{ id: "tests", layer: "go", tag: "Testing", title: "Test API dengan httptest",
+  sum: "Router asli, tanpa membuka port.",
+  snips: ["test_boundary"], flows: ["checkin"],
+  what: "<code>httptest</code> membuat request dan response palsu di memori sehingga seluruh router bisa diuji tanpa menjalankan server. Seperti simulator penerbangan: kontrolnya asli, pesawatnya tidak benar-benar terbang.",
+  why: "Test batas geofence memeriksa titik yang kira-kira 278 m (diterima) dan 389 m (ditolak) dari venue. Tempat paling rawan salah hitung ada di perbatasan.",
+  bad: "Tanpa test batas, perubahan kecil seperti <code>&gt;</code> menjadi <code>&gt;=</code> atau radius yang salah satuan lolos begitu saja, dan peserta di pintu masuk ditolak di lapangan.",
+  qa: [["Kenapa tes lewat router, bukan langsung ke store?", "Supaya routing, decode JSON, dan pemetaan error ikut teruji seperti dipakai app sungguhan."],
+       ["Apa itu table-driven test?", "Satu fungsi tes yang mengulang banyak kasus dari tabel input dan hasil yang diharapkan."]] },
+
+{ id: "docker", layer: "go", tag: "Infra", title: "Dockerfile multi-stage",
+  sum: "Build di image Go, jalan di Alpine tipis sebagai non-root.",
+  snips: ["dockerfile"], flows: [],
+  what: "Multi-stage memakai satu image untuk membangun (ada compiler) dan image lain yang jauh lebih kecil untuk menjalankan. Seperti dapur besar yang memasak, lalu hanya hidangan jadi yang dikirim.",
+  why: "Binary Go statis (<code>CGO_ENABLED=0</code>) cukup disalin ke Alpine. User <code>appuser</code> menjalankan server tanpa hak root, dan <code>PORT</code> bisa diganti lewat env.",
+  bad: "Menjalankan langsung di image <code>golang</code> membawa compiler dan source ke produksi: image besar, permukaan serangan lebih luas. Jalan sebagai root berarti celah di server memberi akses penuh ke container.",
+  qa: [["Kenapa <code>COPY go.mod</code> dulu?", "Supaya layer dependency bisa di-cache. Project ini tanpa dependency luar, tapi pola ini berguna saat dependency bertambah."],
+       ["Kenapa CGO_ENABLED=0?", "Binary tidak bergantung library C sistem, sehingga aman dijalankan di Alpine yang memakai musl."]] },
+
+/* ================= FLUTTER ================= */
+{ id: "singleton", layer: "flutter", tag: "State", title: "Singleton: AppData.instance & ApiClient.instance",
+  sum: "Satu objek bersama, constructor privat.",
+  snips: ["singleton", "singleton_api"], flows: ["boot"],
+  what: "Singleton menjamin hanya ada satu instance. Constructor dibuat privat (<code>AppData._()</code>) dan instance tunggal disimpan di <code>static final</code>. Seperti satu papan pengumuman untuk seluruh gedung.",
+  why: "Semua layar membaca data yang sama, dan <code>ApiClient</code> memakai satu <code>http.Client</code> sehingga koneksi bisa dipakai ulang.",
+  bad: "Kalau tiap layar membuat <code>AppData()</code> sendiri, data dari API hanya terisi di satu salinan. Layar lain tetap menampilkan data lama atau dummy.",
+  qa: [["Kekurangan singleton?", "State global sulit dites dan tidak reaktif: layar tidak otomatis rebuild saat data berubah. Untuk app yang lebih besar, pindah ke Riverpod/Provider."],
+       ["Kenapa <code>static final</code> bukan <code>static</code> biasa?", "<code>final</code> mencegah instance diganti. Dart juga membuat nilai static dengan lazy initialization."]] },
+
+{ id: "extension", layer: "flutter", tag: "State", title: "Extension method: AppDataSync on AppData",
+  sum: "Logika jaringan terpisah dari model data.",
+  snips: ["ext_head", "parse_helpers"], flows: ["boot", "ask"],
+  what: "Extension method menambah fungsi ke class yang sudah ada tanpa mengubah file aslinya. Seperti stiker tambahan di kotak perkakas: isi kotak tetap, tapi punya tombol baru.",
+  why: "<code>app_data.dart</code> tetap berisi model dan data dummy, sedangkan <code>data_sync.dart</code> berisi load, check-in, dan submit. Parsing JSON memakai helper kecil <code>_maps</code> dan <code>_s</code> yang aman terhadap tipe salah.",
+  bad: "Kalau semua dijadikan satu file besar, mengganti data dummy atau mengganti layer jaringan menyentuh satu file yang sama, dan risiko konflik serta bug naik.",
+  qa: [["Apakah extension bisa mengakses field private?", "Tidak, hanya anggota publik. Karena itu field AppData dibuat publik dan dapat diubah."],
+       ["Kenapa helper parsing diberi awalan underscore?", "Di Dart, underscore membuat anggota private ke library (file) tersebut, sehingga tidak bocor ke luar."]] },
+
+{ id: "parallel", layer: "flutter", tag: "Network", title: "Future.wait: 14 request paralel",
+  sum: "Total waktu mengikuti yang paling lambat, bukan jumlahnya.",
+  snips: ["load_parallel"], flows: ["boot"], sim: "parallel",
+  what: "<code>Future.wait</code> menjalankan banyak Future bersamaan dan menunggu semuanya selesai. Seperti memesan 14 hidangan sekaligus ke dapur yang punya banyak koki, bukan satu per satu.",
+  why: "Splash memuat profil, berita, rundown, galeri, dan seterusnya. Karena endpoint tidak saling bergantung, semuanya dikirim sekaligus dan splash hanya menunggu yang paling lama.",
+  bad: "Dengan <code>await</code> berurutan, durasi splash menjadi jumlah 14 request. Di sinyal lemah venue, itu bisa terasa seperti app macet.",
+  qa: [["Kapan Future.wait tidak cocok?", "Saat request saling bergantung (butuh hasil A untuk mengirim B) atau saat server perlu dilindungi dari terlalu banyak request bersamaan."],
+       ["Apa yang terjadi kalau satu Future melempar error?", "Secara default Future.wait gagal seluruhnya. Karena itu tiap request dibungkus <code>tryGet</code> yang mengembalikan null alih-alih melempar."]] },
+
+{ id: "fallback", layer: "flutter", tag: "Network", title: "Graceful degradation: server mati, app tetap jalan",
+  sum: "tryGet → null → data dummy tetap dipakai.",
+  snips: ["load_parallel"], flows: ["boot"], sim: "offline",
+  what: "Graceful degradation berarti fitur menurun dengan sopan saat ada yang gagal, bukan runtuh. Seperti lift mati tapi tangga tetap ada.",
+  why: "Tiap endpoint diterapkan sendiri-sendiri. <code>online = r.any(...)</code> menandai apakah setidaknya satu berhasil. Kalau semua gagal, app memakai data dummy bawaan sehingga demo di venue tanpa sinyal tetap bisa dibuka.",
+  bad: "Jika satu error membatalkan semuanya, server yang mati menyebabkan layar putih atau splash menggantung. Dan kalau satu endpoint gagal tapi sisanya bagus, semua data bagus ikut terbuang.",
+  qa: [["Bagaimana app tahu harus memakai dummy?", "Dari flag <code>online</code>. Jika false, layar presensi hanya menampilkan hasil scan dan Ask the BoE menolak kirim."],
+       ["Risiko menampilkan data dummy?", "Pengguna mengira itu data nyata. Karena itu flag <code>online</code> sebaiknya ditampilkan atau dicatat saat dalam mode offline."]] },
+
+{ id: "apierror", layer: "flutter", tag: "Network", title: "Timeout + ApiException terpusat",
+  sum: "Semua kegagalan jaringan jadi satu jenis error yang ramah.",
+  snips: ["send", "api_exception"], flows: ["ask", "checkin"],
+  what: "Satu fungsi <code>_send</code> membungkus semua panggilan HTTP: memberi batas waktu, menerjemahkan error teknis menjadi <code>ApiException</code> berpesan bahasa Indonesia, dan membaca field <code>error</code> dari body JSON server.",
+  why: "Layar cukup <code>catch (ApiException e)</code> lalu menampilkan <code>e.message</code>. Tidak ada layar yang perlu tahu soal SocketException, TimeoutException, atau format error server.",
+  bad: "Tanpa pembungkus, tiap layar menangani error sendiri-sendiri; ada yang lupa, ada yang menampilkan teks teknis seperti \"SocketException: Connection refused\".",
+  qa: [["Kenapa <code>catch (_)</code> menangkap semuanya?", "Setelah TimeoutException ditangani, sisanya (SocketException, ClientException, TLS) semua berarti \"tidak bisa terhubung\" bagi pengguna."],
+       ["Kenapa status ≥ 400 dicek manual?", "Paket <code>http</code> tidak melempar error untuk 4xx/5xx; response tetap dikembalikan."]] },
+
+{ id: "optimistic", layer: "flutter", tag: "State", title: "Optimistic update + rollback",
+  sum: "Switch bergeser dulu, server menyusul, gagal = dikembalikan.",
+  snips: ["optimistic"], flows: ["settings"], sim: "optimistic",
+  what: "UI langsung menampilkan hasil yang diharapkan tanpa menunggu server. Kalau server menolak, UI dikembalikan. Seperti kasir yang langsung memasukkan uang ke laci lalu mengecek keabsahannya.",
+  why: "Toggle di Settings terasa instan walau sinyal lambat. Nilai sebelumnya disimpan di <code>previous</code> supaya rollback tinggal satu <code>setState</code>.",
+  bad: "Tanpa optimistic, switch menggantung sampai server menjawab. Tanpa rollback, switch menunjukkan ON padahal server menyimpan OFF, jadi tampilan dan kenyataan berbeda.",
+  qa: [["Kapan optimistic update berbahaya?", "Untuk aksi yang tidak boleh keliru ditampilkan, misalnya transfer uang. Cocok untuk preferensi ringan."],
+       ["Kenapa ada <code>if (!mounted) return</code>?", "Setelah await, layar mungkin sudah ditutup. Memanggil setState pada State yang tidak terpasang menimbulkan error."]] },
+
+{ id: "shell", layer: "flutter", tag: "Navigasi", title: "StatefulShellRoute: tab yang mengingat posisinya",
+  sum: "Lima tab, masing-masing punya tumpukan halaman sendiri.",
+  snips: ["shell", "tab_switch"], flows: ["boot"],
+  what: "<code>StatefulShellRoute.indexedStack</code> membuat bottom navigation di mana tiap tab punya navigator sendiri. Seperti lima laci yang isinya tetap saat kamu pindah laci.",
+  why: "Pengguna yang membuka Rundown dari Home lalu pindah ke Presence dan kembali tidak kehilangan halaman. Menekan tab yang sedang aktif kembali ke akar tab itu (<code>initialLocation: i == currentIndex</code>).",
+  bad: "Dengan satu navigator dan ganti halaman biasa, pindah tab menghapus riwayat dan state. Mengisi form di satu tab lalu mengecek tab lain berarti isian hilang.",
+  qa: [["Apa beda go() dan push()?", "<code>go</code> mengganti lokasi (cocok untuk tab), <code>push</code> menumpuk halaman di atas yang ada sehingga tombol back kembali ke halaman sebelumnya."],
+       ["Kenapa indexedStack?", "Semua tab tetap hidup di memori, jadi state dan scroll position terjaga."]] },
+
+{ id: "deeplinks", layer: "flutter", tag: "Navigasi", title: "Deep link rapim://app/...",
+  sum: "Satu pintu masuk untuk notifikasi, push, dan link dari luar.",
+  snips: ["deeplink_loc", "deeplink"], flows: ["notif"], sim: "deeplink",
+  what: "Deep link adalah alamat yang membuka halaman tertentu di dalam app. Seperti nomor ruangan di gedung: orang bisa langsung ke ruang 301 tanpa lewat lobi.",
+  why: "Item notifikasi punya field <code>link</code>. <code>toLocation</code> hanya menerima skema <code>rapim</code> dengan host <code>app</code>; tab dibuka dengan <code>go</code> dan sisanya dengan <code>push</code> supaya tombol back masuk akal.",
+  bad: "Tanpa validasi skema dan host, link sembarang dari payload push bisa dipakai untuk menavigasi ke tujuan yang tidak diinginkan. Tanpa membedakan go/push, tombol back dari halaman deep link keluar dari app.",
+  qa: [["Kenapa scanner QR tidak diberi deep link?", "Supaya orang tidak bisa melompati cek lokasi di Presence. Scanner dibuka lewat <code>Navigator.push</code> biasa, bukan route."],
+       ["Apa bedanya custom scheme dengan App Links?", "Custom scheme (<code>rapim://</code>) mudah tapi bisa diklaim app lain. App Links (https) butuh domain dan terverifikasi."]] },
+
+{ id: "location", layer: "flutter", tag: "Lokasi", title: "Alur izin lokasi yang sopan",
+  sum: "Cek layanan, cek izin, minta, baru baca posisi.",
+  snips: ["location"], flows: ["checkin"],
+  what: "Mengakses lokasi punya urutan: apakah GPS menyala, apakah izin sudah ada, jika belum minta, jika ditolak selamanya arahkan ke pengaturan. Semua hasil dibungkus <code>LocationResult</code> supaya UI cukup membaca status.",
+  why: "Izin hanya diminta saat pengguna benar-benar menekan Scan QR atau tombol lokasiku di peta, bukan saat app start. Ada batas waktu 15 detik agar tombol tidak menunggu selamanya.",
+  bad: "Meminta izin saat start membuat pengguna menolak sebelum paham gunanya. Tanpa pembeda <code>deniedForever</code>, tombol \"izinkan\" tidak pernah berhasil dan pengguna buntu.",
+  qa: [["Kenapa hasilnya enum status, bukan exception?", "Penolakan izin itu hal normal, bukan kejadian luar biasa. Enum memaksa UI menangani setiap kasus."],
+       ["Bagaimana mendeteksi lokasi palsu?", "<code>Position.isMocked</code> dari geolocator. Presensi menolak posisi yang ditandai mock."]] },
+
+{ id: "clientgate", layer: "flutter", tag: "Lokasi", title: "Gerbang geofence di sisi app",
+  sum: "Tolak lebih awal; backend tetap yang memutuskan.",
+  snips: ["presence_gate", "scanner_push"], flows: ["checkin"],
+  what: "Sebelum kamera scanner dibuka, app sudah menghitung jarak ke venue. Kalau di luar radius, muncul dialog \"Di luar area acara\" dengan tombol Lihat Peta. Seperti petugas yang memberi tahu sebelum kamu antre jauh-jauh.",
+  why: "Pengalaman lebih baik: pengguna tahu alasannya sebelum scan. Backend tetap memvalidasi ulang dengan lat/lng, karena cek di app bisa dilewati.",
+  bad: "Tanpa gerbang di app, pengguna memindai QR dulu lalu baru ditolak server. Tanpa validasi di server, orang yang memodifikasi app melewati geofence sepenuhnya.",
+  qa: [["Kenapa cek di app dan di server?", "App untuk pengalaman pengguna (cepat, jelas). Server untuk keamanan (tidak bisa dilewati hanya dengan memodifikasi app)."],
+       ["Bagaimana menguji dari rumah?", "<code>--dart-define=GEOFENCE=false</code> di Flutter dan <code>GEOFENCE_ENABLED=false</code> di backend."]] },
+
+{ id: "ongoing", layer: "flutter", tag: "Notifikasi", title: "Notifikasi ongoing \"Mode Acara\"",
+  sum: "Notifikasi tetap di bar status, isinya mengikuti status presensi.",
+  snips: ["ongoing_text", "ongoing"], flows: ["settings", "checkin"], sim: "ongoing",
+  what: "Notifikasi <code>ongoing</code> tidak hilang saat disapu dan <code>onlyAlertOnce</code> membuatnya tidak berbunyi setiap diperbarui. Seperti papan status di pintu masuk: selalu terlihat, tapi tidak berteriak.",
+  why: "Teksnya dipilih dari sesi pertama yang masih <code>pending</code>; ketuk membuka <code>/presence</code> kalau belum presensi atau <code>/rundown</code> kalau sudah. Channel berprioritas rendah supaya tanpa suara dan getar.",
+  bad: "Tanpa channel rendah, tiap pembaruan berbunyi dan mengganggu sepanjang acara. Tanpa memanggil ulang setelah check-in, notifikasi tetap bilang \"belum presensi\" padahal sudah.",
+  qa: [["Apakah ongoing benar-benar tidak bisa disingkirkan?", "Di Android 14+, hanya media, telepon, dan foreground service yang benar-benar permanen. App biasa bisa digeser pengguna, jadi dibuat ulang saat app dibuka."],
+       ["Apa itu notification channel?", "Pengelompokan notifikasi di Android dengan pengaturan suara dan prioritas yang bisa diatur pengguna per channel."]] },
+
+{ id: "fcm", layer: "flutter", tag: "Notifikasi", title: "FCM: tiga keadaan app + init best-effort",
+  sum: "Foreground, background, terminated punya jalur berbeda.",
+  snips: ["push_besteffort", "push_init", "push_bg"], flows: ["notif", "settings"], sim: "fcm",
+  what: "Firebase Cloud Messaging mengirim pesan ke perangkat. Pesan yang datang saat app terbuka tidak ditampilkan Android otomatis, jadi app membuat heads-up sendiri. Saat app di latar atau tertutup, sistem yang menampilkan, dan app hanya menangani ketukan.",
+  why: "<code>Firebase.initializeApp()</code> dibungkus try/catch: kalau <code>google-services.json</code> belum ada, push dinonaktifkan tanpa menghentikan app. <code>link</code> pada data pesan dibuka lewat deep link yang sama.",
+  bad: "Tanpa try/catch, app crash saat start di perangkat yang belum dikonfigurasi Firebase. Tanpa handler terminated (<code>getInitialMessage</code>), ketukan notifikasi saat app mati hanya membuka home, bukan halaman tujuan.",
+  qa: [["Kenapa background handler harus fungsi top-level?", "Ia berjalan di isolate terpisah. <code>@pragma('vm:entry-point')</code> mencegahnya dibuang saat tree-shaking."],
+       ["Apa isi pesan agar bisa membuka halaman?", "Field data <code>link</code>, misalnya <code>rapim://app/rundown</code>."]] },
+
+{ id: "dartdefine", layer: "flutter", tag: "Infra", title: "--dart-define: konfigurasi saat build",
+  sum: "API_BASE_URL dan GEOFENCE tanpa mengubah kode.",
+  snips: ["config"], flows: [],
+  what: "<code>String.fromEnvironment</code> dan <code>bool.fromEnvironment</code> membaca nilai yang diberikan <code>--dart-define</code> saat build. Karena <code>const</code>, nilainya tetap dan compiler bisa membuang kode yang tidak terpakai.",
+  why: "Emulator Android melihat komputermu di <code>10.0.2.2</code>, HP fisik butuh IP LAN, produksi butuh domain. Cukup ganti argumen saat <code>flutter run</code>.",
+  bad: "Hardcode <code>localhost</code> di kode membuat app di emulator tidak bisa terhubung (localhost emulator adalah emulator itu sendiri) dan setiap ganti lingkungan harus mengubah dan commit kode.",
+  qa: [["Kenapa 10.0.2.2, bukan localhost?", "Di emulator Android, <code>localhost</code> menunjuk ke emulator itu sendiri. <code>10.0.2.2</code> adalah alias ke mesin host."],
+       ["Apakah dart-define cocok untuk rahasia?", "Tidak. Nilainya tertanam di binary dan bisa diekstrak. Rahasia jangan ditaruh di app."]] }
+];
+
+/* ====== FLOW (diagram sequence). kind: req | ret | db | err. self-step: from === to ====== */
+const FLOWS = [
+{ id: "boot", name: "Buka app", sub: "Splash memuat data",
+  lanes: ["Splash", "AppData", "ApiClient", "Server", "Store"],
+  steps: [
+  { f: 0, t: 1, k: "req", s: "AppData.load()", d: "Splash memulai pemuatan data dan menunggu minimal 2 detik, supaya logo tidak berkedip.", c: ["parallel"] },
+  { f: 1, t: 2, k: "req", s: "14× tryGet(path)", d: "Profil, presensi, lokasi, berita, rundown, galeri, feedback, materi, Ask BoE, riwayat presensi, notifikasi, FAQ, frame selfie, dan pengaturan dikirim sekaligus dengan Future.wait.", c: ["parallel", "apierror"] },
+  { f: 2, t: 3, k: "req", s: "GET /api/news ...", d: "Setiap request memakai base URL dari AppConfig (default http://10.0.2.2:8080 untuk emulator).", c: ["dartdefine"] },
+  { f: 3, t: 3, k: "req", s: "logging → CORS → mux", d: "Request melewati middleware lalu ServeMux mencocokkan method dan path ke handler.", c: ["middleware", "route"] },
+  { f: 3, t: 4, k: "db", s: "ListNews() RLock", d: "Handler memanggil store. Pembacaan memakai RLock supaya banyak request boleh membaca bersamaan.", c: ["mutex", "di"] },
+  { f: 4, t: 3, k: "ret", s: "[]NewsItem", d: "Store mengembalikan salinan data.", c: [] },
+  { f: 3, t: 2, k: "ret", s: "200 JSON camelCase", d: "Handler menulis JSON dengan field camelCase yang sama dengan model Dart.", c: [] },
+  { f: 2, t: 1, k: "ret", s: "_parseNews(...) dst.", d: "Helper _maps dan _s mengubah JSON menjadi model dengan aman, field yang hilang jadi string kosong.", c: ["extension"] },
+  { f: 2, t: 1, k: "err", s: "ApiException → null", d: "Kalau server mati: timeout 6 detik atau koneksi ditolak menjadi ApiException, dan tryGet mengubahnya menjadi null.", c: ["apierror", "fallback"] },
+  { f: 1, t: 0, k: "ret", s: "online = r.any(...)", d: "Minimal satu endpoint berhasil berarti online. Kalau tidak ada, AppData tetap berisi data dummy bawaan.", c: ["fallback"] },
+  { f: 0, t: 0, k: "req", s: "context.go('/home')", d: "Splash pindah ke Home. Tab-tab hidup di dalam StatefulShellRoute.", c: ["shell"] }
+  ] },
+
+{ id: "checkin", name: "Check-in presensi", sub: "GPS + QR + geofence",
+  lanes: ["Presence", "GPS", "ApiClient", "Router", "Handler", "Store", "Notif"],
+  steps: [
+  { f: 0, t: 1, k: "req", s: "getCurrentPosition()", d: "Pengguna menekan SCAN QR CODE. Tombol berubah menjadi MENGECEK LOKASI... Layanan lokasi dan izin dicek bertahap.", c: ["location"] },
+  { f: 1, t: 0, k: "ret", s: "Position / status", d: "Hasilnya LocationResult: ok, atau status seperti permissionDenied, serviceDisabled, timeout. Posisi mock ditolak.", c: ["location"] },
+  { f: 0, t: 0, k: "err", s: "jarak > 300 m → dialog", d: "App menghitung jarak ke venue. Di luar radius muncul dialog \"Di luar area acara\" dengan tombol Lihat Peta; scanner tidak dibuka.", c: ["clientgate"] },
+  { f: 0, t: 0, k: "req", s: "Navigator.push(scanner)", d: "Di dalam radius, scanner dibuka dengan Navigator biasa (bukan route) supaya tidak bisa dibuka lewat deep link.", c: ["clientgate", "deeplinks"] },
+  { f: 0, t: 2, k: "req", s: "checkIn(qr, lat, lng)", d: "Nilai QR hasil scan dan koordinat dikirim lewat AppData.checkIn.", c: ["apierror"] },
+  { f: 2, t: 3, k: "req", s: "POST /api/presence/checkin", d: "Body JSON: qrValue, lat, lng.", c: ["route"] },
+  { f: 3, t: 4, k: "req", s: "logging → CORS → handler", d: "Router meneruskan ke Handler.CheckIn setelah melewati middleware.", c: ["middleware"] },
+  { f: 4, t: 4, k: "err", s: "decodeJSON ketat → 400", d: "Body rusak atau ada field tak dikenal langsung 400 invalid request body.", c: ["decode"] },
+  { f: 4, t: 5, k: "db", s: "CheckIn(qr, lat, lng)", d: "Store mengunci data (Lock), lalu menjalankan tiga gerbang berurutan.", c: ["mutex", "gates"] },
+  { f: 5, t: 5, k: "err", s: "QR cocok? lokasi ≤ radius?", d: "QR salah: ErrInvalidQR. Lokasi kosong: ErrLocationRequired. Jarak (haversine) lebih dari radius: OutsideGeofenceError.", c: ["gates", "haversine", "errors"] },
+  { f: 5, t: 5, k: "db", s: "pending → present", d: "Sesi pending pertama diubah menjadi present dengan CheckedInAt dan teks Hadir HH.mm.", c: ["gates"] },
+  { f: 5, t: 4, k: "ret", s: "record / error", d: "Sukses mengembalikan record; kegagalan dikembalikan sebagai error bermakna.", c: ["errors"] },
+  { f: 4, t: 2, k: "ret", s: "200 {success, code}", d: "Penolakan normal tetap HTTP 200 dengan success:false dan code (invalid_qr, location_required, outside_geofence, nothing_pending).", c: ["reject200", "errors"] },
+  { f: 2, t: 0, k: "ret", s: "CheckInResult", d: "UI menampilkan snackbar sesuai code, dan daftar presensi di AppData disegarkan.", c: ["apierror"] },
+  { f: 0, t: 6, k: "req", s: "syncOngoing()", d: "Setelah sukses, notifikasi Mode Acara diperbarui menjadi Presensi lengkap.", c: ["ongoing"] }
+  ] },
+
+{ id: "ask", name: "Kirim pertanyaan", sub: "Ask the BoE",
+  lanes: ["Ask BoE", "AppData", "ApiClient", "Server", "Store"],
+  steps: [
+  { f: 0, t: 0, k: "err", s: "online? kalau tidak: tolak", d: "Mode offline (data dummy) tidak bisa mengirim, jadi muncul snackbar \"Server tidak terhubung\".", c: ["fallback"] },
+  { f: 0, t: 1, k: "req", s: "submitQuestion(text)", d: "Teks di-trim dan tombol berubah menjadi Mengirim...", c: ["extension"] },
+  { f: 1, t: 2, k: "req", s: "post('/api/askboe')", d: "ApiClient menambahkan header JSON dan timeout 6 detik.", c: ["apierror"] },
+  { f: 2, t: 3, k: "req", s: "POST /api/askboe", d: "Body {\"question\": \"...\"}.", c: ["route"] },
+  { f: 3, t: 3, k: "err", s: "JSON rusak → 400", d: "decodeJSON menolak body tak valid atau field asing.", c: ["decode"] },
+  { f: 3, t: 3, k: "err", s: "kosong → 422", d: "Pertanyaan setelah TrimSpace tidak boleh kosong.", c: [] },
+  { f: 3, t: 4, k: "db", s: "AddBoeQuestion() Lock", d: "Store menambahkan pertanyaan dengan kunci tulis.", c: ["mutex"] },
+  { f: 3, t: 2, k: "ret", s: "201 Created", d: "Server membalas item yang baru dibuat.", c: [] },
+  { f: 1, t: 2, k: "req", s: "GET /api/askboe", d: "AppData mengambil ulang daftar supaya tampilan sama dengan server.", c: [] },
+  { f: 2, t: 0, k: "ret", s: "daftar baru", d: "Layar menampilkan snackbar \"Pertanyaan terkirim\" dan mengosongkan kolom.", c: [] }
+  ] },
+
+{ id: "settings", name: "Toggle push", sub: "Settings → FCM → ongoing",
+  lanes: ["Settings", "AppData", "Server", "Push (FCM)", "Notif"],
+  steps: [
+  { f: 0, t: 0, k: "req", s: "setState(next) langsung", d: "Switch bergeser seketika. Nilai lama disimpan di previous untuk jaga-jaga.", c: ["optimistic"] },
+  { f: 0, t: 1, k: "req", s: "saveSettings(next)", d: "AppData mengirim pengaturan ke server (kalau online).", c: ["optimistic"] },
+  { f: 1, t: 2, k: "req", s: "PUT /api/settings", d: "Body berisi pengaturan lengkap.", c: ["route"] },
+  { f: 2, t: 0, k: "err", s: "gagal → rollback", d: "Kalau server menolak atau tidak terjangkau, switch dikembalikan ke previous dan muncul snackbar Gagal menyimpan.", c: ["optimistic", "apierror"] },
+  { f: 2, t: 1, k: "ret", s: "200 settings", d: "Server menyimpan dan membalas pengaturan.", c: [] },
+  { f: 0, t: 4, k: "req", s: "syncOngoing() / cancelOngoing()", d: "Push ON memunculkan notifikasi Mode Acara; OFF menghapusnya.", c: ["ongoing"] },
+  { f: 0, t: 3, k: "req", s: "register() / unregister()", d: "ON: minta izin, ambil token FCM. OFF: hapus token dari server.", c: ["fcm"] },
+  { f: 3, t: 3, k: "err", s: "Firebase belum dikonfigurasi", d: "Jika google-services.json belum ada, init gagal dengan tenang dan push dinonaktifkan. Bagian lain app tetap jalan.", c: ["fcm"] },
+  { f: 3, t: 2, k: "req", s: "POST /api/devices", d: "Body {token, platform}. Platform harus android atau ios, selain itu 422.", c: ["idempotent"] },
+  { f: 2, t: 3, k: "ret", s: "201 Device", d: "Mendaftar token yang sama lagi hanya menyegarkan entri, tidak membuat duplikat.", c: ["idempotent"] }
+  ] },
+
+{ id: "notif", name: "Ketuk notifikasi", sub: "Push / lokal → deep link",
+  lanes: ["Firebase", "Android", "App (Push/Notif)", "Router", "Halaman"],
+  steps: [
+  { f: 0, t: 1, k: "req", s: "push {title, body, data.link}", d: "Pesan membawa judul, isi, dan field data link, misalnya rapim://app/rundown.", c: ["fcm"] },
+  { f: 1, t: 2, k: "ret", s: "onMessage (foreground)", d: "Saat app terbuka, Android tidak menampilkan apa-apa sendiri; app menerima pesan di onMessage.", c: ["fcm"] },
+  { f: 2, t: 1, k: "req", s: "showAlert(link)", d: "App membuat notifikasi heads-up dengan payload link. Saat background atau terminated, sistem yang menampilkannya.", c: ["fcm"] },
+  { f: 1, t: 2, k: "ret", s: "ketuk → payload", d: "Ketukan kembali ke app: onDidReceiveNotificationResponse, onMessageOpenedApp, atau getInitialMessage tergantung keadaan app.", c: ["fcm"] },
+  { f: 2, t: 3, k: "req", s: "DeepLinks.openOn(router, link)", d: "Semua jalur bertemu di satu fungsi.", c: ["deeplinks"] },
+  { f: 3, t: 3, k: "err", s: "bukan rapim://app → null", d: "toLocation menolak skema atau host lain. Tidak terjadi navigasi.", c: ["deeplinks"] },
+  { f: 3, t: 3, k: "req", s: "tab? go : push", d: "Path yang termasuk lima tab dibuka dengan go; lainnya dengan push supaya back kembali ke halaman sebelumnya.", c: ["deeplinks", "shell"] },
+  { f: 3, t: 4, k: "ret", s: "halaman terbuka", d: "Pada cold start, link yang tertunda dibuka setelah splash selesai ke Home (openPendingLink).", c: ["fcm"] }
+  ] },
+
+{ id: "docs", name: "Coba API di /docs", sub: "HTML dari go:embed",
+  lanes: ["Browser", "Server", "Handler", "Store"],
+  steps: [
+  { f: 0, t: 1, k: "req", s: "GET /  atau  /docs", d: "Alamat / dialihkan 302 ke /docs.", c: ["route"] },
+  { f: 1, t: 0, k: "ret", s: "HTML (go:embed)", d: "Server menulis isi index.html yang sudah tertanam di binary, dengan Cache-Control: no-cache.", c: ["embed"] },
+  { f: 0, t: 0, k: "req", s: "render daftar endpoint", d: "JavaScript di halaman membuat daftar endpoint dan memeriksa /api/health.", c: [] },
+  { f: 0, t: 1, k: "req", s: "klik Kirim → fetch(...)", d: "Request dikirim dari browser ke Base URL, misalnya POST /api/presence/checkin dengan body contoh.", c: ["middleware"] },
+  { f: 1, t: 2, k: "req", s: "CheckIn handler", d: "Melewati middleware CORS, lalu ke handler yang sama dengan yang dipakai app.", c: ["decode"] },
+  { f: 2, t: 3, k: "db", s: "store.CheckIn()", d: "Logika yang sama: QR, geofence, sesi pending.", c: ["gates"] },
+  { f: 0, t: 0, k: "ret", s: "status · ms · JSON", d: "Halaman menampilkan status HTTP, durasi, dan JSON. Tombol Salin cURL membuat perintah yang setara.", c: [] }
+  ] }
+];
+
+/* ====== Alur user ====== */
+const JOURNEY = [
+  { t: "Buka app", d: "Splash, data dimuat dari server.", flow: "boot", step: 0 },
+  { t: "Lihat rundown & berita", d: "Home → Explore Rapim.", flow: "boot", step: 7 },
+  { t: "Tiba di venue", d: "Buka tab Presence.", flow: "checkin", step: 0 },
+  { t: "Tekan SCAN QR", d: "Cek lokasi lalu kamera.", flow: "checkin", step: 2 },
+  { t: "Presensi tercatat", d: "Server memvalidasi QR + lokasi.", flow: "checkin", step: 12 },
+  { t: "Notifikasi berubah", d: "Mode Acara: presensi lengkap.", flow: "checkin", step: 14 },
+  { t: "Tanya ke BoE", d: "Kirim pertanyaan dari Ask the BoE.", flow: "ask", step: 1 },
+  { t: "Ketuk notifikasi", d: "Link rapim:// membuka halaman.", flow: "notif", step: 4 }
+];
+
+/* ====== Peta folder: p = path, d = penjelasan, a = {c: konsep} atau {f: flow} ====== */
+const TREE = [
+ { g: "rapim_backend/ (Go)", items: [
+  { p: "cmd/server/main.go", d: "Titik masuk: baca PORT & GEOFENCE_ENABLED, start server.", c: "env" },
+  { p: "internal/api/router.go", d: "Daftar semua route dan pembungkus middleware.", c: "route" },
+  { p: "internal/api/handlers.go", d: "Satu fungsi per endpoint; menerjemahkan error store ke JSON.", c: "reject200" },
+  { p: "internal/api/middleware.go", d: "CORS, logging, helper JSON strict.", c: "middleware" },
+  { p: "internal/api/docs.go + docs/index.html", d: "Halaman dokumentasi interaktif yang di-embed.", f: "docs" },
+  { p: "internal/store/store.go", d: "Data di memori + aturan check-in, dilindungi mutex.", c: "mutex" },
+  { p: "internal/geo/geo.go", d: "Haversine dan validasi koordinat.", c: "haversine" },
+  { p: "internal/models/models.go", d: "Bentuk request/response JSON (tag camelCase).", c: "di" },
+  { p: "internal/api/api_test.go", d: "Test API pakai httptest.", c: "tests" },
+  { p: "Dockerfile · Makefile", d: "Build multi-stage dan jalan pintas run/build/test.", c: "docker" }
+ ]},
+ { g: "rapim_app/lib/ (Flutter)", items: [
+  { p: "main.dart", d: "Inisialisasi notifikasi dan FCM sebelum runApp.", c: "fcm" },
+  { p: "config/app_config.dart", d: "API_BASE_URL, GEOFENCE, skema deep link.", c: "dartdefine" },
+  { p: "models/app_data.dart", d: "Data dummy + singleton yang diisi dari API.", c: "singleton" },
+  { p: "router/", d: "go_router: route, shell tab, deep link.", c: "shell" },
+  { p: "services/api_client.dart", d: "HTTP + timeout + ApiException.", c: "apierror" },
+  { p: "services/data_sync.dart", d: "Memuat semua data & aksi (check-in, tanya, settings).", f: "boot" },
+  { p: "services/location_service.dart", d: "Izin dan posisi GPS.", c: "location" },
+  { p: "services/notification_service.dart", d: "Notifikasi ongoing dan heads-up.", c: "ongoing" },
+  { p: "services/push_service.dart", d: "Token FCM dan penanganan pesan.", f: "notif" },
+  { p: "screens/", d: "Satu file per layar (presence, maps, settings, ...).", f: "checkin" },
+  { p: "widgets/", d: "Bottom nav, header seksi, kerangka QR.", c: "shell" },
+  { p: "docs/", d: "PLATFORM_SETUP.md dan PUSH_NOTIFICATIONS.md.", f: "settings" }
+ ]}
+];
+
+/* ====== Jalankan ====== */
+const RUN = {
+  docker: [
+    { h: "Masuk ke folder backend", cmd: "cd rapim_backend" },
+    { h: "Build image", cmd: "docker build -t rapim-backend ." },
+    { h: "Jalankan di port 8080", cmd: "docker run --rm -p 8080:8080 rapim-backend" },
+    { h: "Tes dari rumah (geofence mati)", cmd: "docker run --rm -p 8080:8080 -e GEOFENCE_ENABLED=false rapim-backend" },
+    { h: "Cek hidup, lalu buka dokumentasi", cmd: "curl http://localhost:8080/api/health\n# buka http://localhost:8080/docs di browser" }
+  ],
+  plain: [
+    { h: "Pastikan Go 1.22 atau lebih baru", cmd: "go version" },
+    { h: "Masuk ke folder backend dan jalankan", cmd: "cd rapim_backend\ngo run ./cmd/server" },
+    { h: "Port lain / geofence mati", cmd: "PORT=9000 GEOFENCE_ENABLED=false go run ./cmd/server" },
+    { h: "Build binary dan jalankan tes", cmd: "make build && ./bin/rapim-server\nmake test" },
+    { h: "Cek hidup, lalu buka dokumentasi", cmd: "curl http://localhost:8080/api/health\n# buka http://localhost:8080/docs di browser" }
+  ],
+  app: [
+    { h: "Buat folder platform (sekali saja)", cmd: "cd rapim_app\nflutter create . --org id.rapim --project-name rapim_app\nflutter pub get" },
+    { h: "Ikuti docs/PLATFORM_SETUP.md", cmd: "# izin INTERNET, lokasi, kamera, notifikasi + intent-filter rapim://\n# usesCleartextTraffic=\"true\" selama backend masih http://" },
+    { h: "Emulator Android", cmd: "flutter run" },
+    { h: "HP fisik (satu Wi-Fi dengan komputer)", cmd: "flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8080" },
+    { h: "Tes presensi dari rumah", cmd: "flutter run --dart-define=GEOFENCE=false" },
+    { h: "Tes deep link (Android)", cmd: "adb shell am start -W -a android.intent.action.VIEW -d \"rapim://app/rundown\" id.rapim.rapim_app" }
+  ]
+};
+const TROUBLE = [
+  { q: "App menampilkan data dummy, bukan dari server", a: "Server tidak terjangkau. Pastikan backend jalan, lalu di emulator pakai http://10.0.2.2:8080 (default). Di HP fisik pakai --dart-define=API_BASE_URL=http://IP-LAN:8080. Cek /api/health dari browser HP." },
+  { q: "Emulator: \"Tidak bisa terhubung ke server\" padahal server jalan", a: "Android 9+ memblokir http:// biasa. Tambahkan android:usesCleartextTraffic=\"true\" di tag <application> pada AndroidManifest.xml (hapus saat memakai HTTPS)." },
+  { q: "Build release tidak bisa memuat peta atau API", a: "Manifest release tidak otomatis memberi izin INTERNET. Tambahkan <uses-permission android:name=\"android.permission.INTERNET\"/>." },
+  { q: "Check-in selalu \"Di luar area acara\" saat tes di rumah", a: "Geofence 300 m aktif. Matikan di app (--dart-define=GEOFENCE=false) dan di backend (GEOFENCE_ENABLED=false)." },
+  { q: "Presensi \"QR code tidak valid\"", a: "Server mengharapkan RAPIM-ATTENDANCE:Auldy Ansya Rullah, persis seperti QR di tab Presence. QR lain ditolak." },
+  { q: "go: go.mod requires go >= 1.22 / pola route \"GET /...\" error", a: "Versi Go terlalu lama. Pasang Go 1.22 atau lebih baru. Dockerfile sudah memakai golang:1.22-alpine." },
+  { q: "bind: address already in use", a: "Port 8080 dipakai proses lain. Jalankan dengan PORT=9000 (atau -p 9000:8080 di Docker) dan sesuaikan API_BASE_URL." },
+  { q: "Log \"Firebase not configured — push disabled\"", a: "Normal sebelum google-services.json dipasang. App tetap jalan; langkah FCM ada di docs/PUSH_NOTIFICATIONS.md." },
+  { q: "Build Android gagal soal desugaring / compileSdk", a: "flutter_local_notifications butuh coreLibraryDesugaringEnabled dan compileSdk >= 34. Snippet Gradle ada di docs/PLATFORM_SETUP.md." }
+];
+
+(function () {
+"use strict";
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+var RM = false;
+try { RM = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+var gen = 0;                                   // naik tiap overlay ditutup/dibuka: menghentikan animasi lama
+var W = function (ms) { var g = gen; return new Promise(function (r) { setTimeout(function () { r(g === gen); }, RM ? 0 : ms); }); };
+var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+var strip = function (h) { return String(h).replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"); };
+var store = {
+  get: function (k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
+  set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+var byId = {}; CONCEPTS.forEach(function (c) { byId[c.id] = c; });
+var flowById = {}; FLOWS.forEach(function (f) { flowById[f.id] = f; });
+var done = store.get("rapim-explainer-done", []);
+var isDone = function (id) { return done.indexOf(id) >= 0; };
+function toggleDone(id) { done = isDone(id) ? done.filter(function (x) { return x !== id; }) : done.concat(id); store.set("rapim-explainer-done", done); }
+
+/* ---------- syntax highlight (Go + Dart) ---------- */
+var KW = {
+  go: "break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var nil true false iota",
+  dart: "abstract as async await break case catch class const continue default do else enum extends extension final finally for if implements import in is late new null on required return static super switch this throw try var void while with true false"
+};
+var TYPES = { go: "string int int64 float64 bool error byte any rune uint", dart: "String int double bool num Object dynamic List Map Set Future Duration void" };
+function hl(code, lang) {
+  if (lang !== "go" && lang !== "dart") return esc(code);
+  var kw = {}, ty = {};
+  KW[lang].split(" ").forEach(function (k) { kw[k] = 1; });
+  TYPES[lang].split(" ").forEach(function (k) { ty[k] = 1; });
+  var re = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[^`]*`)|(\b\d[\d_.]*\b)|([A-Za-z_]\w*)/g;
+  var out = "", last = 0, m;
+  while ((m = re.exec(code))) {
+    out += esc(code.slice(last, m.index)); last = re.lastIndex;
+    if (m[1]) out += '<span class="syn-cm">' + esc(m[1]) + "</span>";
+    else if (m[2]) out += '<span class="syn-str">' + esc(m[2]) + "</span>";
+    else if (m[3]) out += '<span class="syn-num">' + esc(m[3]) + "</span>";
+    else {
+      var w = m[4], next = code.charAt(re.lastIndex);
+      if (kw[w]) out += '<span class="syn-kw">' + w + "</span>";
+      else if (ty[w] || /^[A-Z]/.test(w) && next !== "(") out += '<span class="syn-ty">' + w + "</span>";
+      else if (next === "(") out += '<span class="syn-fn">' + w + "</span>";
+      else out += w;
+    }
+  }
+  return out + esc(code.slice(last));
+}
+function copyText(text, btn) {
+  var ok = function () { var t = btn.textContent; btn.textContent = "Tersalin ✓"; btn.classList.add("ok"); setTimeout(function () { btn.textContent = t; btn.classList.remove("ok"); }, 1400); };
+  var fallback = function () {
+    var ta = document.createElement("textarea"); ta.value = text; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); ok(); } catch (e) { btn.textContent = "Pilih manual"; }
+    document.body.removeChild(ta);
+  };
+  try { navigator.clipboard.writeText(text).then(ok, fallback); } catch (e) { fallback(); }
+}
+function codeBlock(text, lang, head) {
+  var d = document.createElement("div"); d.className = "codeblk";
+  d.innerHTML = '<div class="chead"><span>' + esc(head) + '</span><button class="copy" type="button">Salin</button></div><pre class="code"><code>' + hl(text, lang) + "</code></pre>";
+  $(".copy", d).onclick = function (e) { copyText(text, e.currentTarget); };
+  return d;
+}
+
+/* ---------- overlay ---------- */
+var ov = $("#ov"), ovBox = $("#ovbox"), lastFocus = null, ovKey = null;
+function openOv(cls) {
+  gen++; if (ov.hidden) lastFocus = document.activeElement; ov.className = "ov " + (cls || ""); ov.hidden = false; document.body.style.overflow = "hidden";
+  var f = $("button, [href]", ovBox); if (f) f.focus();
+}
+function closeOv() {
+  gen++; ov.hidden = true; document.body.style.overflow = ""; ovBox.innerHTML = ""; ovKey = null;
+  if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) {}
+  renderCards();
+}
+ov.addEventListener("mousedown", function (e) { if (e.target === ov) closeOv(); });
+document.addEventListener("keydown", function (e) {
+  if (ov.hidden) return;
+  if (e.key === "Escape") { e.preventDefault(); closeOv(); return; }
+  if (e.key === "Tab") {
+    var f = $$("button, [href], input, select", ovBox).filter(function (x) { return !x.disabled && x.offsetParent !== null; });
+    if (!f.length) return;
+    var i = f.indexOf(document.activeElement);
+    if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && (i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+  }
+});
+
+/* ---------- konsep: filter + kartu ---------- */
+var F = { layer: "all", tag: "all", q: "" };
+var visible = [];
+function matches(c) {
+  if (F.layer !== "all" && c.layer !== F.layer) return false;
+  if (F.tag !== "all" && c.tag !== F.tag) return false;
+  if (!F.q) return true;
+  var hay = (c.title + " " + c.sum + " " + c.tag + " " + strip(c.what) + " " + strip(c.why) + " " + c.snips.map(function (s) { return SNIP[s].file; }).join(" ")).toLowerCase();
+  return F.q.toLowerCase().split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+}
+function renderFilters() {
+  var host = $("#filters");
+  var tags = []; CONCEPTS.forEach(function (c) { if (tags.indexOf(c.tag) < 0) tags.push(c.tag); });
+  host.innerHTML = '<div class="frow"><input id="q" type="search" placeholder="Cari konsep, mis. mutex, geofence, deep link…" aria-label="Cari konsep"><span class="prog" id="prog"></span></div>' +
+    '<div class="frow" id="layers"></div><div class="frow" id="tags"></div>';
+  var L = [["all", "Semua"], ["go", "Go · backend"], ["flutter", "Flutter · app"]];
+  var lh = $("#layers"); L.forEach(function (l) {
+    var b = document.createElement("button"); b.className = "tag"; b.type = "button"; b.textContent = l[1]; b.setAttribute("aria-pressed", F.layer === l[0]);
+    b.onclick = function () { F.layer = l[0]; renderFilters(); renderCards(); }; lh.appendChild(b);
+  });
+  var th = $("#tags"); ["all"].concat(tags).forEach(function (t) {
+    var b = document.createElement("button"); b.className = "tag"; b.type = "button"; b.textContent = t === "all" ? "Semua topik" : t; b.setAttribute("aria-pressed", F.tag === t);
+    b.onclick = function () { F.tag = t; renderFilters(); renderCards(); }; th.appendChild(b);
+  });
+  var q = $("#q"); q.value = F.q;
+  q.oninput = function () { F.q = q.value.trim(); renderCards(); };
+}
+function renderCards() {
+  var host = $("#grid"); visible = CONCEPTS.filter(matches); host.innerHTML = "";
+  var n = CONCEPTS.filter(function (c) { return isDone(c.id); }).length;
+  var p = $("#prog"); if (p) p.innerHTML = "<b>" + n + "</b> / " + CONCEPTS.length + " sudah dipahami";
+  if (!visible.length) { host.innerHTML = '<p class="empty">Tidak ada kartu yang cocok. Coba kata kunci lain.</p>'; return; }
+  visible.forEach(function (c) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "card" + (isDone(c.id) ? " isdone" : ""); b.dataset.id = c.id;
+    var sn = SNIP[c.snips[0]];
+    b.innerHTML = '<div class="top"><span class="lay ' + c.layer + '">' + (c.layer === "go" ? "Go" : "Flutter") + '</span><span class="tg">' + esc(c.tag) + "</span></div>" +
+      "<h3>" + esc(c.title) + "</h3><p>" + esc(c.sum) + "</p>" +
+      (c.sim ? '<span class="play">▶ ada animasi</span>' : "") +
+      '<span class="path">' + esc(sn.file.replace(/^rapim_(backend|app)\//, "")) + "</span><span class=\"done\" aria-hidden=\"true\">✓</span>";
+    b.onclick = function () { openCard(c.id); };
+    host.appendChild(b);
+  });
+}
+
+/* ---------- modal kartu ---------- */
+function openCard(id, list) {
+  var c = byId[id]; if (!c) return;
+  list = list || visible.map(function (x) { return x.id; });
+  if (list.indexOf(id) < 0) list = CONCEPTS.map(function (x) { return x.id; });
+  var idx = list.indexOf(id);
+  ovBox.className = "modal"; ovBox.setAttribute("role", "dialog"); ovBox.setAttribute("aria-modal", "true"); ovBox.setAttribute("aria-label", c.title);
+  ovBox.innerHTML =
+    '<div class="mh"><div style="flex:1;min-width:0"><div class="top"><span class="lay ' + c.layer + '">' + LAYERS[c.layer] + '</span><span class="tg" style="color:var(--muted)">' + esc(c.tag) + "</span></div><h2>" + esc(c.title) + '</h2></div><button class="xbtn" type="button" aria-label="Tutup" data-x>×</button></div>' +
+    '<div class="mb">' +
+    '<div><h4>Apa itu</h4><p>' + c.what + "</p></div>" +
+    '<div data-code></div>' +
+    '<div><h4>Kenapa dipakai di sini</h4><p>' + c.why + "</p></div>" +
+    '<div class="box bad"><h4>Kalau tidak dipakai</h4><p>' + c.bad + "</p></div>" +
+    (c.sim ? '<div><h4>Coba sendiri</h4><div data-sim></div></div>' : "") +
+    '<div><h4>Pertanyaan interview</h4><div data-qa></div></div>' +
+    (c.flows && c.flows.length ? '<div><h4>Terlihat di flow</h4><div class="chips" data-flows></div></div>' : "") +
+    "</div>" +
+    '<div class="mf"><button class="btn sm" type="button" data-prev ' + (idx <= 0 ? "disabled" : "") + '>← Sebelumnya</button><button class="btn sm" type="button" data-next ' + (idx >= list.length - 1 ? "disabled" : "") + '>Berikutnya →</button><span class="sp"></span><button class="btn sm' + (isDone(id) ? " on" : "") + '" type="button" data-done>' + (isDone(id) ? "✓ Sudah dipahami" : "Tandai sudah dipahami") + "</button></div>";
+  var cd = $("[data-code]", ovBox);
+  c.snips.forEach(function (sid) { var s = SNIP[sid]; cd.appendChild(codeBlock(s.code, s.lang, s.file + " · L" + s.from + "–" + s.to)); });
+  var qa = $("[data-qa]", ovBox);
+  c.qa.forEach(function (x) {
+    var d = document.createElement("div"); d.className = "qa";
+    d.innerHTML = '<button type="button" aria-expanded="false"><span>' + x[0] + '</span></button><div class="ans" hidden>' + x[1] + "</div>";
+    var b = $("button", d), a = $(".ans", d);
+    b.onclick = function () { var o = b.getAttribute("aria-expanded") === "true"; b.setAttribute("aria-expanded", !o); a.hidden = o; };
+    qa.appendChild(d);
+  });
+  var fl = $("[data-flows]", ovBox);
+  if (fl) c.flows.forEach(function (fid) {
+    var b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = "▸ " + flowById[fid].name;
+    b.onclick = function () { closeOv(); showFlow(fid, firstStepWith(fid, id)); $("#flow").scrollIntoView(); };
+    fl.appendChild(b);
+  });
+  $("[data-x]", ovBox).onclick = closeOv;
+  $("[data-prev]", ovBox).onclick = function () { openCard(list[idx - 1], list); };
+  $("[data-next]", ovBox).onclick = function () { openCard(list[idx + 1], list); };
+  $("[data-done]", ovBox).onclick = function (e) { toggleDone(id); var b = e.currentTarget; b.classList.toggle("on", isDone(id)); b.textContent = isDone(id) ? "✓ Sudah dipahami" : "Tandai sudah dipahami"; };
+  openOv();
+  if (c.sim && SIMS[c.sim]) SIMS[c.sim]($("[data-sim]", ovBox));
+  $(".modal", ov).scrollTop = 0;
+}
+function firstStepWith(fid, cid) { var f = flowById[fid]; for (var i = 0; i < f.steps.length; i++) if (f.steps[i].c.indexOf(cid) >= 0) return i; return 0; }
+
+/* ---------- simulasi ---------- */
+function shell(root, buttons) {
+  root.innerHTML = '<div class="sim"><div class="bar" data-bar></div><div data-out></div></div>';
+  var bar = $("[data-bar]", root);
+  return { bar: bar, out: $("[data-out]", root) };
+}
+function mk(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function play(label, fn) { var b = mk("button", "btn sm primary", label || "▶ Putar"); b.type = "button"; b.onclick = fn; return b; }
+function sel(opts, val, on) {
+  var s = mk("select"); opts.forEach(function (o, i) { var op = mk("option", "", esc(o)); op.value = i; s.appendChild(op); }); s.value = val || 0; s.onchange = function () { on(+s.value); }; return s;
+}
+function logger(out) {
+  out.innerHTML = '<div class="log"></div>'; var l = $(".log", out);
+  return function (t, cls) { var d = mk("div", cls || "", t); l.appendChild(d); return d; };
+}
+var SIMS = {};
+
+SIMS.route = function (root) {
+  var R = [
+    ["GET /api/news/news-1", "200", "GET /api/news/{id}", "r.PathValue(\"id\") = news-1 → handler menemukan berita."],
+    ["GET /api/news/zzz", "404", "GET /api/news/{id}", "Pola cocok, tapi id tidak ada → {\"error\":\"news item not found\"}."],
+    ["GET /docs", "200", "GET /docs", "serveDocs menulis HTML dari go:embed."],
+    ["GET /", "302", "GET /{$}", "{$} berarti hanya path persis \"/\". Dialihkan ke /docs."],
+    ["POST /api/news", "404", "/ (penampung)", "Tidak ada pola POST /api/news, jatuh ke penampung → {\"error\":\"route not found\"}."],
+    ["DELETE /api/devices/abc", "404", "DELETE /api/devices/{token}", "Pola cocok, token tidak terdaftar → {\"error\":\"device not found\"}."],
+    ["OPTIONS /api/news", "204", "(middleware CORS)", "withCORS menjawab preflight 204 sebelum sampai ke mux."]
+  ], cur = 0, u = shell(root), lg;
+  u.bar.appendChild(mk("label", "", "Request "));
+  u.bar.lastChild.appendChild(sel(R.map(function (r) { return r[0]; }), 0, function (i) { cur = i; }));
+  u.bar.appendChild(play("▶ Putar", async function () {
+    lg = logger(u.out); var r = R[cur];
+    lg("→ " + r[0], "info"); if (!await W(450)) return;
+    lg("mux mencocokkan method + path dengan pola yang terdaftar…"); if (!await W(550)) return;
+    lg("cocok: " + r[2]); if (!await W(450)) return;
+    lg(r[3]); if (!await W(300)) return;
+    lg("← " + r[1], r[1][0] === "2" || r[1] === "302" ? "good" : "badl");
+  }));
+};
+
+SIMS.race = function (root) {
+  var lock = true, u = shell(root);
+  var cb = mk("label", "", '<input type="checkbox" id="sim-lock" checked> Pakai mutex (kode asli)'); u.bar.appendChild(cb);
+  $("input", cb).onchange = function (e) { lock = e.target.checked; };
+  u.bar.appendChild(play("▶ Putar", async function () {
+    var lg = logger(u.out);
+    lg("Dua peserta memindai QR di detik yang sama. Sisa satu sesi pending (att-3).", "info"); if (!await W(700)) return;
+    if (!lock) {
+      lg("A: baca status → pending"); if (!await W(500)) return;
+      lg("B: baca status → pending"); if (!await W(500)) return;
+      lg("A: tulis status = present, checkedInAt = 10:08:01"); if (!await W(500)) return;
+      lg("B: tulis status = present, checkedInAt = 10:08:02 (menimpa A)"); if (!await W(500)) return;
+      lg("✗ Dua check-in \"sukses\" untuk satu sesi. Waktu hadir tertimpa.", "badl");
+    } else {
+      lg("A: s.mu.Lock()"); if (!await W(450)) return;
+      lg("B: s.mu.Lock() → menunggu giliran…"); if (!await W(550)) return;
+      lg("A: pending → present, Unlock()"); if (!await W(500)) return;
+      lg("B: Lock() berhasil → tidak ada sesi pending"); if (!await W(500)) return;
+      lg("B: ErrNothingPending → code \"nothing_pending\"", "info"); if (!await W(350)) return;
+      lg("✓ Satu check-in tercatat, yang kedua ditolak dengan alasan jelas.", "good");
+    }
+  }));
+};
+
+SIMS.gates = function (root) {
+  var S = [["Semua benar (120 m dari venue)", null], ["QR salah", 0], ["Tanpa lokasi", 1], ["450 m dari venue", 2], ["Semua sesi sudah presensi", 3]];
+  var codes = ["invalid_qr", "location_required", "outside_geofence", "nothing_pending"];
+  var G = ["QR cocok?", "Lokasi ada & valid?", "Jarak ≤ 300 m?", "Ada sesi pending?"], cur = 0, geo = true, u = shell(root);
+  u.bar.appendChild(mk("label", "", "Skenario "));
+  u.bar.lastChild.appendChild(sel(S.map(function (s) { return s[0]; }), 0, function (i) { cur = i; draw(); }));
+  var cb = mk("label", "", '<input type="checkbox" id="sim-geo" checked> Geofence aktif'); u.bar.appendChild(cb);
+  $("input", cb).onchange = function (e) { geo = e.target.checked; draw(); };
+  function draw(states, msg, cls) {
+    u.out.innerHTML = '<div class="gates">' + G.map(function (g, i) {
+      var st = states ? states[i] : ((!geo && (i === 1 || i === 2)) ? "skip" : "");
+      return '<div class="gate ' + (st || "") + '"><b>Gerbang ' + (i + 1) + "</b>" + g + "</div>";
+    }).join("") + '</div><div class="result ' + (cls || "") + '">' + (msg || "Pilih skenario lalu Putar.") + "</div>";
+  }
+  draw();
+  u.bar.appendChild(play("▶ Putar", async function () {
+    var fail = S[cur][1], st = ["", "", "", ""];
+    draw(st.slice(), "Memeriksa…");
+    for (var i = 0; i < 4; i++) {
+      if (!geo && (i === 1 || i === 2)) { st[i] = "skip"; draw(st.slice(), "Memeriksa…"); continue; }
+      if (!await W(600)) return;
+      if (fail === i) { st[i] = "fail"; draw(st.slice(), "✗ Ditolak: code \"" + codes[i] + "\" (HTTP 200, success:false)", "log badl"); return; }
+      st[i] = "pass"; draw(st.slice(), "Memeriksa…");
+    }
+    if (!await W(300)) return;
+    draw(st.slice(), "✓ Lolos: code \"ok\", sesi pending → present", "log good");
+  }));
+};
+
+SIMS.haversine = function (root) {
+  var u = shell(root), R = 300, d = 120;
+  var rng = mk("input"); rng.type = "range"; rng.min = 0; rng.max = 600; rng.step = 10; rng.value = d; rng.id = "sim-dist"; rng.setAttribute("aria-label", "Jarak ke venue (meter)");
+  var lab = mk("label", "", "Jarak "); lab.appendChild(rng); u.bar.appendChild(lab);
+  function draw() {
+    var sc = 100 / R, px = 130 + d * sc, inside = d <= R;
+    u.out.innerHTML = '<svg viewBox="0 0 400 230" width="100%" style="max-width:440px;display:block;margin:0 auto" role="img" aria-label="Lingkaran geofence 300 meter dan posisi pengguna">' +
+      '<circle cx="130" cy="115" r="' + (R * sc) + '" style="fill:var(--ok-bg);stroke:var(--ret)" stroke-width="1.5" stroke-dasharray="5 4"/>' +
+      '<circle cx="130" cy="115" r="5" style="fill:var(--brand)"/><text x="130" y="140" text-anchor="middle" style="fill:var(--muted);font:11px var(--sans)">venue</text>' +
+      '<line x1="130" y1="115" x2="' + px + '" y2="115" style="stroke:' + (inside ? "var(--ret)" : "var(--err)") + '" stroke-width="2"/>' +
+      '<circle cx="' + px + '" cy="115" r="7" style="fill:var(--req)"/>' +
+      '<text x="130" y="22" text-anchor="middle" style="fill:var(--muted);font:11px var(--sans)">radius 300 m</text></svg>' +
+      '<div class="kv"><span>jarak: <b>' + d + ' m</b></span><span>radius: <b>' + R + ' m</b></span><span>distance &gt; radius ? <b>' + (!inside) + '</b></span></div>' +
+      '<div class="result ' + (inside ? "log good" : "log badl") + '">' + (inside ? "✓ Di dalam area: lanjut ke cek sesi pending" : "✗ OutsideGeofenceError → code outside_geofence") + "</div>";
+  }
+  rng.oninput = function () { d = +rng.value; draw(); };
+  draw();
+  u.bar.appendChild(play("▶ Putar", async function () {
+    for (var v = 0; v <= 600; v += 20) { d = v; rng.value = v; draw(); if (!await W(70)) return; }
+  }));
+};
+
+SIMS.middleware = function (root) {
+  var u = shell(root), cur = 0;
+  var R = ["GET /api/health", "OPTIONS /api/news (preflight)"];
+  u.bar.appendChild(mk("label", "", "Request ")); u.bar.lastChild.appendChild(sel(R, 0, function (i) { cur = i; }));
+  u.bar.appendChild(play("▶ Putar", async function () {
+    var lg = logger(u.out), pre = cur === 1;
+    lg("→ " + R[cur], "info"); if (!await W(450)) return;
+    lg("withLogging: catat waktu mulai"); if (!await W(450)) return;
+    lg("withCORS: set Access-Control-Allow-Origin/Methods/Headers"); if (!await W(450)) return;
+    if (pre) {
+      lg("withCORS: method OPTIONS → WriteHeader(204) lalu return", "info"); if (!await W(450)) return;
+      lg("mux & handler tidak pernah dipanggil"); if (!await W(350)) return;
+    } else {
+      lg("mux → handler Health → JSON {\"status\":\"ok\"}"); if (!await W(450)) return;
+    }
+    lg("withLogging: log(\"" + R[cur].split(" ")[0] + " path durasi\")"); if (!await W(350)) return;
+    lg("← " + (pre ? "204" : "200"), "good");
+  }));
+};
+
+SIMS.idem = function (root) {
+  var u = shell(root);
+  u.bar.appendChild(play("▶ Putar", async function () {
+    u.out.innerHTML = '<div class="lanes2"><div><h5>Kode asli (map per token)</h5><div class="log" id="i1"></div></div><div><h5>Naif (append tiap panggilan)</h5><div class="log" id="i2"></div></div></div>' +
+      '<div class="kv"><span>asli: <b id="c1">0</b> device</span><span>naif: <b id="c2">0</b> device</span></div>';
+    var a = 0, b = 0;
+    for (var i = 1; i <= 3; i++) {
+      if (!await W(650)) return;
+      $("#i1").appendChild(mk("div", i === 1 ? "good" : "info", "POST token=abc123 → " + (i === 1 ? "dibuat" : "disegarkan (RegisteredAt tetap)")));
+      $("#i2").appendChild(mk("div", "badl", "POST token=abc123 → baris baru #" + i));
+      a = 1; b++; $("#c1").textContent = a; $("#c2").textContent = b;
+    }
+  }));
+};
+
+SIMS.parallel = function (root) {
+  var L = [["profile", 120], ["presence", 90], ["location", 70], ["news", 160], ["rundown", 110], ["gallery", 140], ["feedback", 80], ["content", 95], ["askboe", 130], ["attendance", 85], ["notifications", 150], ["help", 100], ["selfie/frames", 75], ["settings", 105]];
+  var sum = L.reduce(function (a, x) { return a + x[1]; }, 0), max = Math.max.apply(null, L.map(function (x) { return x[1]; }));
+  var u = shell(root);
+  function base() {
+    u.out.innerHTML = '<div class="bars"><div class="brow"><span>Berurutan</span><div class="track"><div class="fill seq" id="p1"></div></div></div><div class="brow"><span>Future.wait</span><div class="track"><div class="fill" id="p2"></div></div></div></div>' +
+      '<div class="kv"><span>berurutan: <b id="t1">–</b></span><span>paralel: <b id="t2">–</b></span></div><p class="note" style="margin-top:10px">Durasi per endpoint (' + L.map(function (x) { return x[0] + " " + x[1]; }).join(", ") + " ms) adalah angka simulasi untuk ilustrasi, bukan hasil pengukuran.</p>";
+  }
+  base();
+  u.bar.appendChild(play("▶ Putar", async function () {
+    base(); var p1 = $("#p1"), p2 = $("#p2");
+    if (!await W(200)) return;
+    var sc = RM ? 0 : 2; // ms layar per ms simulasi
+    p1.style.transition = "width " + (sum * sc) + "ms linear"; p2.style.transition = "width " + (max * sc) + "ms linear";
+    p1.style.width = "100%"; p2.style.width = (max / sum * 100) + "%";
+    if (!await W(max * 2)) return;
+    $("#t2").textContent = max + " ms";
+    if (!await W((sum - max) * 2)) return;
+    $("#t1").textContent = sum + " ms";
+  }));
+};
+
+SIMS.offline = function (root) {
+  var N = ["profile", "presence", "location", "news", "rundown", "gallery", "feedback", "content", "askboe", "attendance", "notifications", "help", "frames", "settings"];
+  var M = ["Server online", "Server mati", "Sebagian mati (news, gallery)"], cur = 0, u = shell(root);
+  u.bar.appendChild(mk("label", "", "Kondisi ")); u.bar.lastChild.appendChild(sel(M, 0, function (i) { cur = i; }));
+  u.bar.appendChild(play("▶ Putar", async function () {
+    var lg = logger(u.out), ok = 0, dead = cur === 1 ? N : (cur === 2 ? ["news", "gallery"] : []);
+    lg("AppData.load(): " + N.length + " tryGet() berjalan paralel", "info"); if (!await W(600)) return;
+    var chips = mk("div", "chips"); chips.style.margin = "6px 0";
+    N.forEach(function (n) { var isDead = dead.indexOf(n) >= 0; if (!isDead) ok++; chips.appendChild(mk("span", "chip", (isDead ? "✗ " : "✓ ") + n)); chips.lastChild.style.color = isDead ? "var(--err)" : "var(--ret)"; });
+    $(".log", u.out).appendChild(chips); if (!await W(700)) return;
+    lg("online = r.any(e => e != null) → " + (ok > 0), ok > 0 ? "good" : "badl"); if (!await W(500)) return;
+    if (cur === 0) lg("Semua layar memakai data dari server.", "good");
+    else if (cur === 1) lg("Tidak ada yang berhasil: AppData tetap berisi data dummy, app tetap bisa dibuka. Ask the BoE & check-in menolak dengan pesan jelas.", "badl");
+    else lg("Sisanya diterapkan dari server. Hanya news dan gallery tetap memakai data dummy.", "info");
+  }));
+};
+
+SIMS.optimistic = function (root) {
+  var on = true, fail = 0, u = shell(root);
+  u.bar.appendChild(mk("label", "", "Server ")); u.bar.lastChild.appendChild(sel(["menerima", "menolak"], 0, function (i) { fail = i; }));
+  function draw(lg) {
+    u.out.innerHTML = '<div class="phone"><div style="display:flex;align-items:center;gap:12px;justify-content:space-between"><span>Push Notifications</span><button class="sw" type="button" role="switch" aria-checked="' + on + '" aria-label="Push Notifications" disabled></button></div></div><div id="osl"></div>';
+  }
+  draw();
+  u.bar.appendChild(play("▶ Putar", async function () {
+    var prev = on; on = !on; draw();
+    var lg = logger($("#osl")); lg("setState(next): switch langsung " + (on ? "ON" : "OFF"), "info"); if (!await W(550)) return;
+    lg("PUT /api/settings …"); if (!await W(800)) return;
+    if (fail) { on = prev; draw(); var l2 = logger($("#osl")); l2("ApiException: Terjadi kesalahan (500).", "badl"); l2("rollback: switch kembali ke " + (on ? "ON" : "OFF") + ", snackbar \"Gagal menyimpan\"", "badl"); }
+    else lg("200 OK: tersimpan.", "good");
+  }));
+};
+
+SIMS.deeplink = function (root) {
+  var L = [["rapim://app/rundown", "/rundown"], ["rapim://app/presence", "/presence"], ["rapim://app/", "/home"], ["rapim://app/rundown?x=1", "/rundown?x=1"], ["rapim://app/scanner", "/scanner"], ["https://contoh.com/rundown", null], ["rapim://lain/rundown", null]];
+  var TAB = ["/home", "/feedback", "/presence", "/maps", "/profile"], cur = 0, u = shell(root);
+  u.bar.appendChild(mk("label", "", "Link ")); u.bar.lastChild.appendChild(sel(L.map(function (x) { return x[0]; }), 0, function (i) { cur = i; }));
+  u.bar.appendChild(play("▶ Putar", async function () {
+    var lg = logger(u.out), l = L[cur];
+    lg("openOn(router, \"" + l[0] + "\")", "info"); if (!await W(450)) return;
+    if (l[1] == null) { lg("toLocation: skema/host bukan rapim://app → null", "badl"); await W(300); lg("return false: tidak ada navigasi.", "badl"); return; }
+    lg("toLocation → \"" + l[1] + "\""); if (!await W(450)) return;
+    var path = l[1].split("?")[0], tab = TAB.indexOf(path) >= 0;
+    lg("path " + path + " termasuk tab? " + tab); if (!await W(450)) return;
+    if (tab) lg("router.go(\"" + l[1] + "\") → pindah tab, state tab dipertahankan", "good");
+    else if (path === "/scanner") { lg("router.push(\"" + l[1] + "\") → tidak ada route → layar \"Halaman tidak ditemukan\"", "badl"); await W(250); lg("Scanner QR memang tidak punya route, supaya cek lokasi tak bisa dilewati.", "info"); }
+    else lg("router.push(\"" + l[1] + "\") → ditumpuk; Back kembali ke halaman sebelumnya", "good");
+  }));
+};
+
+SIMS.fcm = function (root) {
+  var S = ["Foreground (app terbuka)", "Background", "Terminated (app mati)"], cur = 0, u = shell(root);
+  u.bar.appendChild(mk("label", "", "Keadaan app ")); u.bar.lastChild.appendChild(sel(S, 0, function (i) { cur = i; }));
+  u.bar.appendChild(play("▶ Putar", async function () {
+    var lg = logger(u.out);
+    lg("Firebase → perangkat: {notification, data: {link: \"rapim://app/rundown\"}}", "info"); if (!await W(550)) return;
+    if (cur === 0) {
+      lg("FirebaseMessaging.onMessage dipanggil"); if (!await W(500)) return;
+      lg("Android tidak menampilkan apa-apa sendiri → NotificationService.showAlert(link)"); if (!await W(500)) return;
+      lg("Pengguna mengetuk → onDidReceiveNotificationResponse(payload)"); if (!await W(500)) return;
+      lg("openLink(link) → DeepLinks.openOn", "good");
+    } else if (cur === 1) {
+      lg("Sistem Android menampilkan notifikasi (app tidak perlu kode)"); if (!await W(550)) return;
+      lg("Pengguna mengetuk → app naik ke depan"); if (!await W(500)) return;
+      lg("FirebaseMessaging.onMessageOpenedApp → openLink(data.link)", "good");
+    } else {
+      lg("Sistem menampilkan notifikasi; app tidak berjalan"); if (!await W(550)) return;
+      lg("Pengguna mengetuk → app start dari nol (splash)"); if (!await W(500)) return;
+      lg("PushService.init: getInitialMessage() → queueLink(link)"); if (!await W(500)) return;
+      lg("Splash selesai ke Home → openPendingLink() → link dibuka", "good");
+    }
+  }));
+};
+
+SIMS.ongoing = function (root) {
+  var u = shell(root), pushOn = true, complete = false;
+  var lab = mk("label", "", "Push Notifications "); var sw = mk("button", "sw"); sw.type = "button"; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", "true"); sw.setAttribute("aria-label", "Push Notifications");
+  lab.appendChild(sw); u.bar.appendChild(lab);
+  function draw(note) {
+    var body = complete ? "Presensi lengkap. Ketuk untuk melihat rundown." : "Day 3 — Penutupan — belum presensi. Ketuk untuk presensi.";
+    var link = complete ? "rapim://app/rundown" : "rapim://app/presence";
+    u.out.innerHTML = '<div class="phone"><div class="kv" style="margin:0 0 4px"><span>bar status Android</span></div>' +
+      (pushOn ? '<div class="noti"><b>RAPIM TelkomGroup · Auditorium, Telkom Landmark Tower</b>' + body + '<br><span style="color:var(--muted);font:11px var(--mono)">ongoing · channel rendah · ketuk → ' + link + "</span></div>" : '<div class="noti" style="opacity:.6">(notifikasi Mode Acara dihapus: cancelOngoing)</div>') +
+      "</div>" + (note ? '<div class="result log info">' + note + "</div>" : "");
+  }
+  sw.onclick = function () { pushOn = !pushOn; sw.setAttribute("aria-checked", pushOn); draw(pushOn ? "syncOngoing() → notifikasi dibuat" : "cancelOngoing() → notifikasi dihapus"); };
+  draw();
+  u.bar.appendChild(play("▶ Putar", async function () {
+    complete = false; pushOn = true; sw.setAttribute("aria-checked", "true"); draw("Sebelum presensi: sesi pending ditemukan di attendanceRecords");
+    if (!await W(1100)) return;
+    draw("Check-in berhasil → NotificationService.syncOngoing()"); if (!await W(900)) return;
+    complete = true; draw("Tidak ada sesi pending → teks dan link berubah, tanpa bunyi (onlyAlertOnce)");
+  }));
+};
+
+/* ---------- flow diagram ---------- */
+var KIND = { req: "Request", ret: "Return", db: "Akses data", err: "Error" };
+var curFlow = FLOWS[0].id, curStep = 0, timer = null;
+function renderFlowTabs() {
+  var host = $("#flowtabs"); host.innerHTML = "";
+  FLOWS.forEach(function (f) {
+    var b = mk("button", "tab", esc(f.name) + "<small>" + esc(f.sub) + "</small>"); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", f.id === curFlow);
+    b.onclick = function () { showFlow(f.id, 0); }; host.appendChild(b);
+  });
+}
+function stopPlay() { if (timer) { clearInterval(timer); timer = null; } var p = $("#fplay"); if (p) p.textContent = "▶ Putar"; }
+function showFlow(id, step) { stopPlay(); curFlow = id; curStep = step || 0; renderFlowTabs(); drawFlow(); }
+function drawFlow() {
+  var f = flowById[curFlow], N = f.lanes.length, base = N <= 4 ? 190 : (N <= 5 ? 168 : 138), avail = $("#diagram").clientWidth - 8, lw = Math.max(86, Math.min(base, avail > 0 ? Math.floor(avail / N) : base)), Wd = N * lw, top = 52, rh = 44, H = top + f.steps.length * rh + 10;
+  var x = function (i) { return i * lw + lw / 2; }, NS = "http://www.w3.org/2000/svg";
+  var svg = '<svg viewBox="0 0 ' + Wd + " " + H + '" width="' + Wd + '" height="' + H + '" role="img" aria-label="Diagram sequence ' + esc(f.name) + '"><defs>' +
+    ["req", "ret", "db", "err"].map(function (k) { return '<marker id="ah-' + k + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" style="fill:var(--' + k + ')"/></marker>'; }).join("") + "</defs>";
+  f.lanes.forEach(function (n, i) {
+    svg += '<rect class="lane-h" x="' + (x(i) - lw / 2 + 8) + '" y="6" width="' + (lw - 16) + '" height="30" rx="9"/><text class="lane-t" x="' + x(i) + '" y="26">' + esc(n) + "</text>";
+    svg += '<line class="life" x1="' + x(i) + '" y1="40" x2="' + x(i) + '" y2="' + (H - 6) + '"/>';
+  });
+  f.steps.forEach(function (s, i) {
+    var y = top + i * rh + 24, a = x(s.f), b = x(s.t), tw = s.s.length * 6.4 + 22, g = '<g class="stp" data-i="' + i + '" tabindex="0" role="button" aria-label="Langkah ' + (i + 1) + ": " + esc(s.s) + '">';
+    if (s.f === s.t) {
+      var rx = Math.min(Math.max(a - tw / 2, 4), Wd - tw - 4);
+      g += '<rect class="self" x="' + rx + '" y="' + (y - 14) + '" width="' + tw + '" height="28" rx="9" style="stroke:var(--' + s.k + ')"/><text class="lb" style="stroke:none" x="' + (rx + tw / 2) + '" y="' + (y + 4) + '">' + esc(s.s) + "</text>";
+      g += '<rect x="' + rx + '" y="' + (y - 15) + '" width="' + tw + '" height="30" fill="transparent"/>';
+    } else {
+      var dir = b > a ? 1 : -1, x1 = a + dir * 5, x2 = b - dir * 5, mid = (x1 + x2) / 2, lx = Math.min(Math.max(mid, tw / 2 + 2), Wd - tw / 2 - 2);
+      g += '<line class="ln k-' + s.k + '" x1="' + x1 + '" y1="' + y + '" x2="' + x2 + '" y2="' + y + '" marker-end="url(#ah-' + s.k + ')" style="stroke:var(--' + s.k + ')"/>';
+      g += '<text class="lb" x="' + lx + '" y="' + (y - 8) + '">' + esc(s.s) + "</text>";
+      g += '<rect x="' + Math.min(x1, x2) + '" y="' + (y - 22) + '" width="' + Math.abs(x2 - x1) + '" height="34" fill="transparent"/>';
+    }
+    svg += g + "</g>";
+  });
+  svg += "</svg>";
+  $("#diagram").innerHTML = svg;
+  $$(".stp", $("#diagram")).forEach(function (g) {
+    g.onclick = function () { stopPlay(); setStep(+g.dataset.i); };
+    g.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); stopPlay(); setStep(+g.dataset.i); } };
+  });
+  setStep(curStep);
+}
+function setStep(i) {
+  var f = flowById[curFlow]; curStep = Math.max(0, Math.min(f.steps.length - 1, i));
+  $$(".stp", $("#diagram")).forEach(function (g) { var n = +g.dataset.i; g.classList.toggle("on", n < curStep); g.classList.toggle("cur", n === curStep); });
+  var s = f.steps[curStep];
+  var cap = $("#cap");
+  cap.innerHTML = '<div class="meta"><span>Langkah ' + (curStep + 1) + " / " + f.steps.length + '</span><span class="kind" style="color:var(--' + s.k + ')">' + KIND[s.k] + "</span><span>" + esc(f.lanes[s.f]) + (s.f === s.t ? "" : " → " + esc(f.lanes[s.t])) + "</span></div><h3>" + esc(s.s) + "</h3><p>" + esc(s.d) + '</p><div class="chips" id="capchips"></div>';
+  var ch = $("#capchips", cap);
+  s.c.forEach(function (cid) { var c = byId[cid]; if (!c) return; var b = mk("button", "chip", "Kartu: " + esc(c.title.split(":")[0].split(" — ")[0])); b.type = "button"; b.onclick = function () { openCard(cid, CONCEPTS.map(function (x) { return x.id; })); }; ch.appendChild(b); });
+  $("#fprev").disabled = curStep === 0; $("#fnext").disabled = curStep === f.steps.length - 1;
+  var cur = $(".stp.cur", $("#diagram"));
+  if (cur) { var d = $("#diagram"), bb = cur.getBoundingClientRect(), db = d.getBoundingClientRect(); if (bb.left < db.left || bb.right > db.right) d.scrollLeft += bb.left - db.left - 20; }
+}
+function initFlowControls() {
+  $("#fprev").onclick = function () { stopPlay(); setStep(curStep - 1); };
+  $("#fnext").onclick = function () { stopPlay(); setStep(curStep + 1); };
+  $("#freset").onclick = function () { stopPlay(); setStep(0); };
+  $("#fplay").onclick = function () {
+    if (timer) { stopPlay(); return; }
+    var f = flowById[curFlow]; if (curStep >= f.steps.length - 1) setStep(0);
+    $("#fplay").textContent = "❚❚ Jeda";
+    timer = setInterval(function () { if (curStep >= f.steps.length - 1) { stopPlay(); return; } setStep(curStep + 1); }, RM ? 900 : 1700);
+  };
+  var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { if ($("#diagram")) drawFlow(); }, 150); });
+  $("#flowbox").addEventListener("keydown", function (e) {
+    if (e.target.tagName === "INPUT") return;
+    if (e.key === "ArrowRight") { e.preventDefault(); stopPlay(); setStep(curStep + 1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); stopPlay(); setStep(curStep - 1); }
+  });
+}
+
+/* ---------- journey, tree, run ---------- */
+function renderJourney() {
+  var h = $("#journey"); h.innerHTML = "";
+  JOURNEY.forEach(function (j, i) {
+    var w = mk("div", "jn");
+    var b = mk("button", "node", "<b>" + esc(j.t) + "</b><span>" + esc(j.d) + "</span><em>lihat flow →</em>"); b.type = "button";
+    b.onclick = function () { showFlow(j.flow, j.step); $("#flow").scrollIntoView(); };
+    w.appendChild(b); if (i < JOURNEY.length - 1) w.appendChild(mk("span", "arr", "→")); h.appendChild(w);
+  });
+}
+function renderTree() {
+  var h = $("#tree"); h.innerHTML = "";
+  TREE.forEach(function (g) {
+    var d = mk("div", "", "<h3>" + esc(g.g) + "</h3>");
+    g.items.forEach(function (it) {
+      var b = mk("button", "trow", "<code>" + esc(it.p) + "</code><span>" + esc(it.d) + "<em>" + (it.c ? "▸ kartu: " + esc(byId[it.c].title.split(":")[0].split(" — ")[0]) : "▸ flow: " + esc(flowById[it.f].name)) + "</em></span>"); b.type = "button";
+      b.onclick = function () { if (it.c) openCard(it.c, CONCEPTS.map(function (x) { return x.id; })); else { showFlow(it.f, 0); $("#flow").scrollIntoView(); } };
+      d.appendChild(b);
+    });
+    h.appendChild(d);
+  });
+}
+var runTab = "docker";
+function renderRun() {
+  var tabs = $("#runtabs"); tabs.innerHTML = "";
+  [["docker", "Pakai Docker"], ["plain", "Tanpa Docker"]].forEach(function (t) {
+    var b = mk("button", "tab", t[1]); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", runTab === t[0]); b.onclick = function () { runTab = t[0]; renderRun(); }; tabs.appendChild(b);
+  });
+  function fill(host, list) { host.innerHTML = ""; list.forEach(function (s) { var d = mk("div", "step", "<h4>" + esc(s.h) + "</h4>"); d.appendChild(codeBlock(s.cmd, "text", "terminal")); host.appendChild(d); }); }
+  fill($("#runsteps"), RUN[runTab]); fill($("#appsteps"), RUN.app);
+  var t = $("#trouble"); if (!t.children.length) TROUBLE.forEach(function (x) { t.appendChild(mk("details", "", "<summary>" + esc(x.q) + "</summary><p>" + esc(x.a) + "</p>")); });
+}
+
+/* ---------- interview ---------- */
+function startInterview() {
+  var pool = []; CONCEPTS.forEach(function (c) { c.qa.forEach(function (x) { pool.push({ c: c, q: x[0], a: x[1] }); }); });
+  for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+  var qs = pool.slice(0, 10), n = 0, shown = false, known = 0;
+  ovBox.className = "modal"; ovBox.setAttribute("role", "dialog"); ovBox.setAttribute("aria-modal", "true"); ovBox.setAttribute("aria-label", "Mode Interview");
+  function draw() {
+    if (n >= qs.length) {
+      ovBox.innerHTML = '<div class="mh"><h2>Selesai</h2><button class="xbtn" type="button" aria-label="Tutup" data-x>×</button></div><div class="mb"><p class="ivq">Kamu merasa menguasai ' + known + " dari " + qs.length + ' pertanyaan.</p><p style="color:var(--muted)">Buka kartu konsep untuk yang belum mantap, lalu ulangi dengan 10 pertanyaan acak lain.</p></div><div class="mf"><button class="btn sm primary" type="button" data-again>Ulangi</button></div>';
+      $("[data-x]", ovBox).onclick = closeOv; $("[data-again]", ovBox).onclick = function () { closeOv(); startInterview(); }; return;
+    }
+    var it = qs[n];
+    ovBox.innerHTML = '<div class="mh"><div style="flex:1"><div class="ivs">Pertanyaan ' + (n + 1) + " / " + qs.length + " · " + esc(it.c.title.split(":")[0].split(" — ")[0]) + '</div></div><button class="xbtn" type="button" aria-label="Tutup" data-x>×</button></div><div class="mb"><p class="ivq">' + it.q + '</p><div class="box bad" style="background:var(--ok-bg);border-color:var(--ret)" ' + (shown ? "" : "hidden") + " data-a><h4 style=\"color:var(--ret)\">Jawaban singkat</h4><p>" + it.a + '</p></div></div><div class="mf"><button class="btn sm" type="button" data-card>Buka kartu</button><span class="sp"></span>' +
+      (shown ? '<button class="btn sm" type="button" data-no>Belum mantap</button><button class="btn sm primary" type="button" data-yes>Sudah paham →</button>' : '<button class="btn sm primary" type="button" data-show>Tampilkan jawaban</button>') + "</div>";
+    $("[data-x]", ovBox).onclick = closeOv;
+    $("[data-card]", ovBox).onclick = function () { var id = it.c.id; closeOv(); openCard(id, CONCEPTS.map(function (x) { return x.id; })); };
+    var s = $("[data-show]", ovBox); if (s) s.onclick = function () { shown = true; draw(); var y = $("[data-yes]", ovBox); if (y) y.focus(); };
+    var y = $("[data-yes]", ovBox); if (y) y.onclick = function () { known++; n++; shown = false; draw(); focus1(); };
+    var no = $("[data-no]", ovBox); if (no) no.onclick = function () { n++; shown = false; draw(); focus1(); };
+  }
+  function focus1() { var b = $("[data-show]", ovBox) || $("[data-again]", ovBox); if (b) b.focus(); }
+  draw(); openOv("iv");
+}
+
+/* ---------- tema ---------- */
+function effectiveDark() { var t = document.documentElement.getAttribute("data-theme"); if (t) return t === "dark"; try { return !window.matchMedia("(prefers-color-scheme: light)").matches; } catch (e) { return true; } }
+var saved = store.get("rapim-explainer-theme", null); if (saved) document.documentElement.setAttribute("data-theme", saved);
+$("#theme").onclick = function () { var t = effectiveDark() ? "light" : "dark"; document.documentElement.setAttribute("data-theme", t); store.set("rapim-explainer-theme", t); };
+
+/* ---------- boot ---------- */
+renderJourney(); renderFlowTabs(); initFlowControls(); drawFlow(); renderFilters(); renderCards(); renderTree(); renderRun();
+$("#interview").onclick = startInterview; $("#interview2").onclick = startInterview;
+$$("[data-open-flow]").forEach(function (b) { b.onclick = function () { showFlow(b.dataset.openFlow, +(b.dataset.step || 0)); $("#flow").scrollIntoView(); }; });
+$$("[data-open-card]").forEach(function (b) { b.onclick = function () { openCard(b.dataset.openCard, CONCEPTS.map(function (x) { return x.id; })); }; });
+window.__explainerReady = true;
+})();
+
+</script>
+</body>
+</html>

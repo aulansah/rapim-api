@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAPIM API Docs</title>
+<style>
+  :root {
+    --bg: #f7f7f8; --panel: #ffffff; --ink: #16181d; --muted: #6b7280; --line: #e5e7eb;
+    --red: #e4002b; --red-soft: #fde8ec; --code: #f3f4f6;
+    --get: #0a7d55; --get-bg: #e3f6ee; --post: #1f5fd1; --post-bg: #e6eefc;
+    --put: #b45309; --put-bg: #fdf0dc; --patch: #7c3aed; --patch-bg: #f0e8fd;
+    --delete: #c81e1e; --delete-bg: #fde8e8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --panel: #181b21; --ink: #eceef2; --muted: #9aa1ad; --line: #2a2f38;
+      --red: #ff4d6a; --red-soft: #3a1620; --code: #20242c;
+      --get: #4fd1a1; --get-bg: #123327; --post: #7aa7ff; --post-bg: #14264a;
+      --put: #f5b25c; --put-bg: #3a2a10; --patch: #b99cff; --patch-bg: #2a1d4a;
+      --delete: #ff8080; --delete-bg: #3d1717;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  code, pre, textarea, input { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  header { background: var(--panel); border-bottom: 1px solid var(--line); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+  .hero { padding: 28px 0 20px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: -.01em; }
+  h1 span { color: var(--red); }
+  .sub { color: var(--muted); margin: 4px 0 0; }
+  .base { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .base label { color: var(--muted); font-size: 13px; }
+  input[type=text] { background: var(--code); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 4px 10px;
+    border-radius: 999px; background: var(--code); color: var(--muted); }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
+  .pill.ok i { background: var(--get); } .pill.bad i { background: var(--delete); }
+  nav { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0; }
+  nav button { white-space: nowrap; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    padding: 6px 12px; border-radius: 999px; cursor: pointer; font-size: 13px; }
+  nav button.on { background: var(--red); border-color: var(--red); color: #fff; }
+  main { padding: 20px 0 64px; }
+  .intro { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+  .intro h2 { margin: 0 0 8px; font-size: 16px; }
+  .intro ul { margin: 0; padding-left: 18px; color: var(--muted); }
+  .intro code, .desc code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+  h3.group { margin: 28px 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  details.ep { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
+  details.ep[open] { border-color: var(--red); }
+  summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+  summary::-webkit-details-marker { display: none; }
+  .m { font: 700 11.5px ui-monospace, Menlo, monospace; padding: 3px 8px; border-radius: 6px; min-width: 58px; text-align: center; }
+  .m.GET { color: var(--get); background: var(--get-bg); } .m.POST { color: var(--post); background: var(--post-bg); }
+  .m.PUT { color: var(--put); background: var(--put-bg); } .m.PATCH { color: var(--patch); background: var(--patch-bg); }
+  .m.DELETE { color: var(--delete); background: var(--delete-bg); }
+  .path { font: 600 13.5px ui-monospace, Menlo, monospace; word-break: break-all; }
+  .title { color: var(--muted); margin-left: auto; font-size: 13px; text-align: right; }
+  .body { border-top: 1px solid var(--line); padding: 14px; display: grid; gap: 14px; }
+  .desc { margin: 0; }
+  .grid { display: grid; gap: 8px; grid-template-columns: 140px 1fr; align-items: center; }
+  .grid label { font: 12.5px ui-monospace, Menlo, monospace; color: var(--muted); }
+  textarea { width: 100%; min-height: 96px; background: var(--code); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 8px; padding: 10px; font-size: 12.5px; resize: vertical; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .send { background: var(--red); color: #fff; border: 0; border-radius: 8px; padding: 8px 16px; font-weight: 600; cursor: pointer; }
+  .send:disabled { opacity: .6; cursor: wait; }
+  .ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  .status { font-size: 13px; font-weight: 600; }
+  .status.s2 { color: var(--get); } .status.s4, .status.s5 { color: var(--delete); }
+  pre { margin: 0; background: var(--code); border-radius: 8px; padding: 12px; overflow: auto; max-height: 340px; font-size: 12.5px; }
+  .curl { color: var(--muted); }
+  .note { color: var(--muted); font-size: 13px; }
+  footer { color: var(--muted); font-size: 13px; text-align: center; padding: 24px 0 40px; }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .title { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <h1><span>RAPIM</span> TelkomGroup API</h1>
+        <p class="sub">REST API backend untuk app RAPIM &middot; Fiber + GORM + PostgreSQL + Redis &middot; JWT</p>
+      </div>
+      <div class="base">
+        <span class="pill" id="health"><i></i><span>cek server…</span></span>
+        <label for="base">Base URL</label>
+        <input type="text" id="base" size="26" spellcheck="false">
+        <label for="tok">Token</label>
+        <input type="text" id="tok" size="18" spellcheck="false" placeholder="access token">
+        <button type="button" id="demo" class="send">Login demo</button>
+        <a href="/swagger" style="color:inherit;font-size:13px">Swagger</a>
+      </div>
+    </div>
+    <nav id="tabs"></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="intro">
+    <h2>Cepat mulai</h2>
+    <ul>
+      <li>Semua endpoint selain <code>/api/health</code> dan <code>/api/auth/*</code> butuh header <code>Authorization: Bearer &lt;token&gt;</code>. Klik <b>Login demo</b> di atas untuk mengisinya.</li>
+      <li>JSON <code>camelCase</code>; id berupa UUID. Error: <code>{"code": "...", "error": "...", "details": {...}}</code> (422 membawa pesan per field).</li>
+      <li>Klik endpoint untuk membuka, isi parameter, lalu <b>Kirim</b> &mdash; request dikirim dari browser ke Base URL di atas.</li>
+      <li>Check-in presensi yang ditolak (QR salah / di luar radius) tetap <code>HTTP 200</code> dengan <code>success:false</code> dan <code>code</code> yang menjelaskan alasannya.</li>
+      <li>Geofence bisa dimatikan dengan <code>GEOFENCE_ENABLED=false</code>. Akun demo: <code>auldy@rapim.test</code> / <code>admin@rapim.test</code>, password <code>rapim12345</code>.</li>
+    </ul>
+  </section>
+  <div id="list"></div>
+</main>
+<footer>rapim-api &middot; halaman ini dilayani langsung oleh server Go di <code>/docs</code></footer>
+
+<script>
+const QR = "RAPIM-ATTENDANCE:<userId>"; // userId dari response login (user.id)
+const E = [
+  // group, method, path, title, description, {path params}, {query params}, body
+  ["Umum","GET","/api/health","Health check","Cek server dan koneksi database."],
+
+  ["Auth","POST","/api/auth/register","Daftar","Buat akun peserta (role selalu <code>attendee</code>). 409 jika email sudah dipakai, 422 jika validasi gagal.",null,null,{name:"Budi Santoso",email:"budi@example.com",password:"rahasia123",jobTitle:"Engineer",company:"Telkom"}],
+  ["Auth","POST","/api/auth/login","Login","Mengembalikan <code>accessToken</code> (JWT 15 menit) + <code>refreshToken</code>. Tombol <b>Login demo</b> di atas mengisi token otomatis.",null,null,{email:"auldy@rapim.test",password:"rapim12345"}],
+  ["Auth","POST","/api/auth/refresh","Refresh token","Rotasi: refresh token lama langsung tidak berlaku. Memakai ulang token lama = semua sesi user dicabut.",null,null,{refreshToken:"tempel refresh token"}],
+  ["Auth","POST","/api/auth/logout","Logout","Cabut refresh token. 204.",null,null,{refreshToken:"tempel refresh token"}],
+
+  ["Profil","GET","/api/profile","Profil saya","Butuh token."],
+  ["Profil","PATCH","/api/profile","Ubah profil","Field opsional: name, jobTitle, company.",null,null,{jobTitle:"Middleware Integration Developer"}],
+  ["Profil","GET","/api/settings","Ambil pengaturan","Toggle di halaman Settings (per user)."],
+  ["Profil","PUT","/api/settings","Ganti pengaturan","Ganti seluruh pengaturan.",null,null,{pushNotifications:true,darkMode:false,rundownReminder:true,language:"Indonesia"}],
+
+  ["Konten","GET","/api/akhlak","Nilai AKHLAK","6 nilai AKHLAK untuk banner Home."],
+  ["Konten","GET","/api/news","Daftar berita","Terbaru dulu. Di-cache di Redis 5 menit."],
+  ["Konten","GET","/api/news/{id}","Detail berita","Id berupa UUID (ambil dari daftar berita).",{id:"uuid"}],
+  ["Konten","GET","/api/rundown","Rundown","Hari + sesi."],
+  ["Konten","GET","/api/gallery","Galeri","Opsional filter per hari.",null,{day:""}],
+  ["Konten","GET","/api/content","Materi","Materi yang bisa diunduh."],
+  ["Konten","GET","/api/feedback","Feedback / survei","Kartu survei; QR berisi <code>url</code>."],
+  ["Konten","GET","/api/selfie/frames","Frame selfie","Nama frame."],
+  ["Konten","GET","/api/help","Help &amp; FAQ","Pertanyaan umum."],
+
+  ["Ask the BoE","GET","/api/askboe","Daftar pertanyaan","Urut upvote terbanyak. <code>upvoted</code> = sudah kamu vote."],
+  ["Ask the BoE","POST","/api/askboe","Kirim pertanyaan","5-500 karakter.",null,null,{question:"Kapan hasil RAPIM dibagikan ke seluruh unit?"}],
+  ["Ask the BoE","POST","/api/askboe/{id}/upvote","Upvote","Idempotent: vote dua kali tidak menambah hitungan.",{id:"uuid"}],
+  ["Ask the BoE","DELETE","/api/askboe/{id}/upvote","Batalkan upvote","",{id:"uuid"}],
+
+  ["Presensi & Lokasi","GET","/api/presence","Nilai QR presensi","Teks yang di-encode ke QR peserta."],
+  ["Presensi & Lokasi","POST","/api/presence/checkin","Check-in (QR + lokasi)","Urutan validasi: QR &rarr; geofence &rarr; slot pending. Ditolak = HTTP 200 + <code>success:false</code> + <code>code</code>. Ganti <code>qrValue</code> dengan hasil GET /api/presence.",null,null,{qrValue:QR,lat:-6.230515,lng:106.818002}],
+  ["Presensi & Lokasi","GET","/api/attendance","Riwayat presensi","Status hadir/pending per slot untuk user ini."],
+  ["Presensi & Lokasi","GET","/api/location","Lokasi acara","Venue + <code>radiusMeters</code>."],
+  ["Presensi & Lokasi","GET","/api/location/distance","Jarak ke venue","400 jika koordinat tidak valid.",null,{lat:"-6.2305",lng:"106.8180"}],
+
+  ["Notifikasi","GET","/api/notifications","Daftar notifikasi","<code>unread</code> dihitung per user."],
+  ["Notifikasi","PATCH","/api/notifications/{id}/read","Tandai dibaca","Idempotent.",{id:"uuid"}],
+  ["Notifikasi","POST","/api/devices","Daftarkan token push","Upsert berdasarkan token. <code>platform</code>: android | ios.",null,null,{token:"contoh-token-fcm-123",platform:"android"}],
+  ["Notifikasi","DELETE","/api/devices/{token}","Hapus token push","204 / 404.",{token:"contoh-token-fcm-123"}],
+
+  ["Admin","POST","/api/news","Buat berita","Hanya role admin (403 untuk attendee). Login: admin@rapim.test.",null,null,{tag:"Update",title:"Contoh berita dari admin",body:"Isi berita"}],
+  ["Admin","PUT","/api/news/{id}","Ubah berita","",{id:"uuid"},null,{tag:"Update",title:"Judul baru",body:""}],
+  ["Admin","DELETE","/api/news/{id}","Hapus berita (soft delete)","Baris tidak dihapus, hanya diberi <code>deleted_at</code>.",{id:"uuid"}],
+  ["Admin","POST","/api/rundown/days","Tambah hari rundown","",null,null,{label:"Day 4 · 4 Nov",date:"2026-11-04"}],
+  ["Admin","POST","/api/rundown/days/{id}/sessions","Tambah sesi","",{id:"uuid"},null,{time:"09.00",title:"Sesi baru",location:"Main Auditorium"}],
+  ["Admin","PUT","/api/askboe/{id}/answer","Jawab pertanyaan","",{id:"uuid"},null,{answer:"Roadmap dibagikan minggu depan.",answeredBy:"Direktur Utama"}],
+  ["Admin","POST","/api/notifications","Kirim notifikasi","Disimpan lalu di-push ke semua device.",null,null,{title:"Sesi dimulai 10 menit lagi",link:"rapim://app/rundown"}],
+];
+
+const $ = (s, el=document) => el.querySelector(s);
+const baseEl = $("#base");
+baseEl.value = location.origin;
+const groups = [...new Set(E.map(e => e[0]))];
+let active = "Semua";
+
+function tabs() {
+  const t = $("#tabs"); t.innerHTML = "";
+  ["Semua", ...groups].forEach(g => {
+    const b = document.createElement("button");
+    b.textContent = g; if (g === active) b.className = "on";
+    b.onclick = () => { active = g; tabs(); render(); };
+    t.appendChild(b);
+  });
+}
+
+function render() {
+  const list = $("#list"); list.innerHTML = "";
+  groups.filter(g => active === "Semua" || g === active).forEach(g => {
+    const h = document.createElement("h3"); h.className = "group"; h.textContent = g; list.appendChild(h);
+    E.filter(e => e[0] === g).forEach(e => list.appendChild(endpoint(e)));
+  });
+}
+
+function endpoint([group, method, path, title, desc, pp, qp, body]) {
+  const d = document.createElement("details"); d.className = "ep";
+  d.innerHTML = `<summary><span class="m ${method}">${method}</span><span class="path">${path}</span><span class="title">${title}</span></summary>
+    <div class="body"><p class="desc">${desc}</p><div class="grid" data-f></div>
+    ${body ? `<textarea spellcheck="false" data-body>${JSON.stringify(body, null, 2)}</textarea>` : ""}
+    <div class="row"><button class="send">Kirim</button><button class="ghost" data-curl>Salin cURL</button><span class="status" data-st></span></div>
+    <pre class="curl" data-cu hidden></pre><pre data-out hidden></pre></div>`;
+  const grid = $("[data-f]", d), inputs = {};
+  const add = (kind, k, v) => {
+    const l = document.createElement("label"); l.textContent = k + (kind === "path" ? " (path)" : " (query)");
+    const i = document.createElement("input"); i.type = "text"; i.value = v ?? ""; i.spellcheck = false;
+    grid.append(l, i); inputs[kind + ":" + k] = i;
+  };
+  Object.entries(pp || {}).forEach(([k, v]) => add("path", k, v));
+  Object.entries(qp || {}).forEach(([k, v]) => add("query", k, v));
+  if (!grid.children.length) grid.remove();
+
+  const build = () => {
+    let p = path;
+    for (const k in (pp || {})) p = p.replace("{" + k + "}", encodeURIComponent(inputs["path:" + k].value));
+    const q = new URLSearchParams();
+    for (const k in (qp || {})) { const v = inputs["query:" + k].value.trim(); if (v) q.set(k, v); }
+    const qs = q.toString();
+    return baseEl.value.replace(/\/$/, "") + p + (qs ? "?" + qs : "");
+  };
+  const bodyText = () => { const t = $("[data-body]", d); return t ? t.value : null; };
+
+  $("[data-curl]", d).onclick = async () => {
+    const b = bodyText();
+    let c = `curl -X ${method} '${build()}'`;
+    const tk = $("#tok").value.trim(); if (tk) c += ` \\\n  -H 'Authorization: Bearer ${tk}'`;
+    if (b) c += ` \\\n  -H 'Content-Type: application/json' \\\n  -d '${JSON.stringify(JSON.parse(b))}'`;
+    const pre = $("[data-cu]", d); pre.hidden = false; pre.textContent = c;
+    try { await navigator.clipboard.writeText(c); } catch (_) {}
+  };
+  const send = $(".send", d);
+  send.onclick = async () => {
+    const st = $("[data-st]", d), out = $("[data-out]", d);
+    send.disabled = true; st.textContent = "…"; st.className = "status";
+    const opt = { method, headers: {} };
+    const tk = $("#tok").value.trim(); if (tk) opt.headers["Authorization"] = "Bearer " + tk;
+    const b = bodyText();
+    if (b) { opt.headers["Content-Type"] = "application/json"; opt.body = b; }
+    const t0 = performance.now();
+    try {
+      const r = await fetch(build(), opt);
+      const txt = await r.text(); let shown = txt;
+      try { shown = JSON.stringify(JSON.parse(txt), null, 2); } catch (_) {}
+      st.textContent = `${r.status} ${r.statusText} · ${Math.round(performance.now() - t0)} ms`;
+      st.className = "status s" + String(r.status)[0];
+      if (r.status === 401 && !path.startsWith("/api/auth")) shown = "Butuh login: klik tombol \"Login demo\" di atas (token berlaku 15 menit), lalu Kirim lagi.\n\n" + shown;
+      out.hidden = false; out.textContent = shown || "(tanpa isi)";
+    } catch (err) {
+      st.textContent = "Gagal: " + err.message; st.className = "status s5";
+      out.hidden = true;
+    } finally { send.disabled = false; }
+  };
+  return d;
+}
+
+$("#demo").onclick = async () => {
+  const btn = $("#demo"); btn.disabled = true;
+  try {
+    const r = await fetch(baseEl.value.replace(/\/$/, "") + "/api/auth/login", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({email: "auldy@rapim.test", password: "rapim12345"}) });
+    const j = await r.json();
+    if (r.ok) { $("#tok").value = j.accessToken; btn.textContent = "Login ✓"; } else { btn.textContent = "Gagal login"; }
+  } catch (e) { btn.textContent = "Server mati?"; } finally { btn.disabled = false; }
+};
+async function health() {
+  const el = $("#health"), txt = $("span", el);
+  try {
+    const r = await fetch(baseEl.value.replace(/\/$/, "") + "/api/health");
+    if (!r.ok) throw 0;
+    el.className = "pill ok"; txt.textContent = "server online";
+  } catch (_) { el.className = "pill bad"; txt.textContent = "server tidak terjangkau"; }
+}
+baseEl.addEventListener("change", health);
+tabs(); render(); health();
+</script>
+</body>
+</html>
