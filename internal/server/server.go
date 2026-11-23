@@ -15,6 +15,8 @@ import (
 	"github.com/aulansah/rapim-api/internal/middleware"
 	"github.com/aulansah/rapim-api/internal/platform/cache"
 	"github.com/aulansah/rapim-api/internal/platform/httpx"
+	"github.com/aulansah/rapim-api/internal/platform/token"
+	"github.com/aulansah/rapim-api/internal/user"
 )
 
 type Deps struct {
@@ -48,6 +50,12 @@ func New(d Deps) *fiber.App {
 	}))
 	app.Use(middleware.RequestLog(d.Log))
 
+	// ---- wiring: repository -> service -> handler ----
+	tokens := token.NewManager(d.Cfg.JWTSecret, d.Cfg.AccessTTL)
+
+	userRepo := user.NewRepository(d.DB)
+	userSvc := user.NewService(userRepo)
+
 	// ---- routes ----
 
 	api := app.Group("/api")
@@ -63,6 +71,9 @@ func New(d Deps) *fiber.App {
 		}
 		return c.JSON(fiber.Map{"status": "ok", "time": time.Now().UTC()})
 	})
+
+	secured := api.Group("", middleware.Auth(tokens))
+	user.NewHandler(userSvc).Routes(secured)
 
 	// Unknown routes get the same JSON error shape instead of plain text.
 	app.Use(func(c *fiber.Ctx) error { return httpx.NotFound("route not found") })
