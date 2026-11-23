@@ -16,6 +16,7 @@ import (
 	"github.com/aulansah/rapim-api/internal/config"
 	"github.com/aulansah/rapim-api/internal/event"
 	"github.com/aulansah/rapim-api/internal/middleware"
+	"github.com/aulansah/rapim-api/internal/notification"
 	"github.com/aulansah/rapim-api/internal/platform/cache"
 	"github.com/aulansah/rapim-api/internal/platform/httpx"
 	"github.com/aulansah/rapim-api/internal/platform/token"
@@ -63,6 +64,7 @@ func New(d Deps) *fiber.App {
 	eventSvc := event.NewService(event.NewRepository(d.DB), d.Cache)
 	qaSvc := qa.NewService(qa.NewRepository(d.DB))
 	attSvc := attendance.NewService(attendance.NewRepository(d.DB), userRepo, d.Cfg.Venue, d.Cfg.GeofenceEnabled)
+	notifSvc := notification.NewService(notification.NewRepository(d.DB), notification.LogPusher{Log: d.Log})
 
 	// ---- routes ----
 
@@ -86,6 +88,7 @@ func New(d Deps) *fiber.App {
 	event.NewHandler(eventSvc).Routes(secured)
 	qa.NewHandler(qaSvc).Routes(secured)
 	attendance.NewHandler(attSvc).Routes(secured)
+	notification.NewHandler(notifSvc).Routes(secured)
 
 	// Unknown routes get the same JSON error shape instead of plain text.
 	app.Use(func(c *fiber.Ctx) error { return httpx.NotFound("route not found") })
