@@ -11,6 +11,7 @@ import (
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 
+	"github.com/aulansah/rapim-api/internal/attendance"
 	"github.com/aulansah/rapim-api/internal/auth"
 	"github.com/aulansah/rapim-api/internal/config"
 	"github.com/aulansah/rapim-api/internal/event"
@@ -61,6 +62,7 @@ func New(d Deps) *fiber.App {
 	authSvc := auth.NewService(userRepo, tokens, auth.NewTokenStore(d.DB), d.Cfg.RefreshTTL)
 	eventSvc := event.NewService(event.NewRepository(d.DB), d.Cache)
 	qaSvc := qa.NewService(qa.NewRepository(d.DB))
+	attSvc := attendance.NewService(attendance.NewRepository(d.DB), userRepo, d.Cfg.Venue, d.Cfg.GeofenceEnabled)
 
 	// ---- routes ----
 
@@ -83,6 +85,7 @@ func New(d Deps) *fiber.App {
 	user.NewHandler(userSvc).Routes(secured)
 	event.NewHandler(eventSvc).Routes(secured)
 	qa.NewHandler(qaSvc).Routes(secured)
+	attendance.NewHandler(attSvc).Routes(secured)
 
 	// Unknown routes get the same JSON error shape instead of plain text.
 	app.Use(func(c *fiber.Ctx) error { return httpx.NotFound("route not found") })
