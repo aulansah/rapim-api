@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAPIM API · Swagger</title>
+<link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui.css">
+<style>body{margin:0} .topbar{display:none}</style>
+</head>
+<body>
+<div id="swagger"></div>
+<script src="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>
+<script>
+  // Swagger UI is loaded from a CDN, so this page needs internet access.
+  // The spec itself (/openapi.json) is embedded in the binary.
+  SwaggerUIBundle({ url: "/openapi.json", dom_id: "#swagger", persistAuthorization: true, tryItOutEnabled: true });
+</script>
+</body>
+</html>
