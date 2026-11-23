@@ -37,6 +37,13 @@ services:
       GEOFENCE_ENABLED: "true"
     ports: ["8080:8080"]
 
+  # Optional: the Vue web app (repo rapim-web next to this folder).
+  #   docker compose --profile web up --build   -> http://localhost:5173
+  web:
+    build: ../rapim-web
+    profiles: ["web"]
+    depends_on: [api]
+    ports: ["5173:80"]
 
 volumes:
   pgdata:
