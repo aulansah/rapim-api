@@ -28,6 +28,12 @@ import (
 //go:embed docs.html
 var docsHTML []byte
 
+//go:embed openapi.json
+var openAPISpec []byte
+
+//go:embed swagger.html
+var swaggerHTML []byte
+
 type Deps struct {
 	Cfg   config.Config
 	Log   *zap.Logger
@@ -76,6 +82,16 @@ func New(d Deps) *fiber.App {
 		c.Set("Cache-Control", "no-cache")
 		c.Type("html", "utf-8")
 		return c.Send(docsHTML)
+	})
+
+	app.Get("/openapi.json", func(c *fiber.Ctx) error {
+		c.Set("Cache-Control", "no-cache")
+		c.Type("json", "utf-8")
+		return c.Send(openAPISpec)
+	})
+	app.Get("/swagger", func(c *fiber.Ctx) error {
+		c.Type("html", "utf-8")
+		return c.Send(swaggerHTML)
 	})
 
 	api := app.Group("/api")
