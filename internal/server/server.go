@@ -13,6 +13,7 @@ import (
 
 	"github.com/aulansah/rapim-api/internal/auth"
 	"github.com/aulansah/rapim-api/internal/config"
+	"github.com/aulansah/rapim-api/internal/event"
 	"github.com/aulansah/rapim-api/internal/middleware"
 	"github.com/aulansah/rapim-api/internal/platform/cache"
 	"github.com/aulansah/rapim-api/internal/platform/httpx"
@@ -57,6 +58,7 @@ func New(d Deps) *fiber.App {
 	userRepo := user.NewRepository(d.DB)
 	userSvc := user.NewService(userRepo)
 	authSvc := auth.NewService(userRepo, tokens, auth.NewTokenStore(d.DB), d.Cfg.RefreshTTL)
+	eventSvc := event.NewService(event.NewRepository(d.DB), d.Cache)
 
 	// ---- routes ----
 
@@ -77,6 +79,7 @@ func New(d Deps) *fiber.App {
 
 	secured := api.Group("", middleware.Auth(tokens))
 	user.NewHandler(userSvc).Routes(secured)
+	event.NewHandler(eventSvc).Routes(secured)
 
 	// Unknown routes get the same JSON error shape instead of plain text.
 	app.Use(func(c *fiber.Ctx) error { return httpx.NotFound("route not found") })
