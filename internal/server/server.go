@@ -1,0 +1,70 @@
+// Package server wires modules into a Fiber app (the composition root).
+package server
+
+import (
+	"context"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/cors"
+	"github.com/gofiber/fiber/v2/middleware/recover"
+	"go.uber.org/zap"
+	"gorm.io/gorm"
+
+	"github.com/aulansah/rapim-api/internal/config"
+	"github.com/aulansah/rapim-api/internal/middleware"
+	"github.com/aulansah/rapim-api/internal/platform/cache"
+	"github.com/aulansah/rapim-api/internal/platform/httpx"
+)
+
+type Deps struct {
+	Cfg   config.Config
+	Log   *zap.Logger
+	DB    *gorm.DB
+	Cache cache.Cache
+	// AuthRatePerMinute limits /auth/* per IP. Zero means 20.
+	AuthRatePerMinute int
+}
+
+func New(d Deps) *fiber.App {
+	if d.AuthRatePerMinute == 0 {
+		d.AuthRatePerMinute = 20
+	}
+	app := fiber.New(fiber.Config{
+		AppName:      "rapim-api",
+		ErrorHandler: httpx.ErrorHandler(d.Log),
+		BodyLimit:    1 << 20,
+		ReadTimeout:  10 * time.Second,
+		WriteTimeout: 10 * time.Second,
+		IdleTimeout:  60 * time.Second,
+		// Behind a reverse proxy, set this to trust X-Forwarded-For for rate limiting.
+		DisableStartupMessage: d.Cfg.IsProduction(),
+	})
+	app.Use(recover.New())
+	app.Use(cors.New(cors.Config{
+		AllowOrigins: d.Cfg.CORSOrigins,
+		AllowHeaders: "Origin, Content-Type, Accept, Authorization",
+		AllowMethods: "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+	}))
+	app.Use(middleware.RequestLog(d.Log))
+
+	// ---- routes ----
+
+	api := app.Group("/api")
+	api.Get("/health", func(c *fiber.Ctx) error {
+		ctx, cancel := context.WithTimeout(c.Context(), 2*time.Second)
+		defer cancel()
+		sqlDB, err := d.DB.DB()
+		if err == nil {
+			err = sqlDB.PingContext(ctx)
+		}
+		if err != nil {
+			return httpx.New(fiber.StatusServiceUnavailable, "unhealthy", "database unreachable")
+		}
+		return c.JSON(fiber.Map{"status": "ok", "time": time.Now().UTC()})
+	})
+
+	// Unknown routes get the same JSON error shape instead of plain text.
+	app.Use(func(c *fiber.Ctx) error { return httpx.NotFound("route not found") })
+	return app
+}
