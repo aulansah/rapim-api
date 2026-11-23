@@ -11,6 +11,7 @@ import (
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 
+	"github.com/aulansah/rapim-api/internal/auth"
 	"github.com/aulansah/rapim-api/internal/config"
 	"github.com/aulansah/rapim-api/internal/middleware"
 	"github.com/aulansah/rapim-api/internal/platform/cache"
@@ -55,6 +56,7 @@ func New(d Deps) *fiber.App {
 
 	userRepo := user.NewRepository(d.DB)
 	userSvc := user.NewService(userRepo)
+	authSvc := auth.NewService(userRepo, tokens, auth.NewTokenStore(d.DB), d.Cfg.RefreshTTL)
 
 	// ---- routes ----
 
@@ -71,6 +73,7 @@ func New(d Deps) *fiber.App {
 		}
 		return c.JSON(fiber.Map{"status": "ok", "time": time.Now().UTC()})
 	})
+	auth.NewHandler(authSvc).Routes(api, d.AuthRatePerMinute)
 
 	secured := api.Group("", middleware.Auth(tokens))
 	user.NewHandler(userSvc).Routes(secured)
