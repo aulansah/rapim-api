@@ -3,6 +3,7 @@ package server
 
 import (
 	"context"
+	_ "embed"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
@@ -23,6 +24,9 @@ import (
 	"github.com/aulansah/rapim-api/internal/qa"
 	"github.com/aulansah/rapim-api/internal/user"
 )
+
+//go:embed docs.html
+var docsHTML []byte
 
 type Deps struct {
 	Cfg   config.Config
@@ -67,6 +71,12 @@ func New(d Deps) *fiber.App {
 	notifSvc := notification.NewService(notification.NewRepository(d.DB), notification.LogPusher{Log: d.Log})
 
 	// ---- routes ----
+	app.Get("/", func(c *fiber.Ctx) error { return c.Redirect("/docs", fiber.StatusFound) })
+	app.Get("/docs", func(c *fiber.Ctx) error {
+		c.Set("Cache-Control", "no-cache")
+		c.Type("html", "utf-8")
+		return c.Send(docsHTML)
+	})
 
 	api := app.Group("/api")
 	api.Get("/health", func(c *fiber.Ctx) error {
