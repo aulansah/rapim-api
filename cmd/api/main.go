@@ -17,6 +17,7 @@ import (
 	"github.com/aulansah/rapim-api/internal/platform/database"
 	"github.com/aulansah/rapim-api/internal/platform/logger"
 	"github.com/aulansah/rapim-api/internal/server"
+	"github.com/aulansah/rapim-api/migrations"
 )
 
 func main() {
@@ -40,6 +41,12 @@ func run() error {
 	db, err := database.Open(cfg.DatabaseURL, !cfg.IsProduction() && os.Getenv("SQL_DEBUG") == "1")
 	if err != nil {
 		return err
+	}
+	if cfg.AutoMigrate {
+		if err := database.Migrate(db, migrations.FS); err != nil {
+			return err
+		}
+		log.Info("migrations applied")
 	}
 
 	var c cache.Cache = cache.Noop{}
