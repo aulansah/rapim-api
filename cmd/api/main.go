@@ -16,6 +16,7 @@ import (
 	"github.com/aulansah/rapim-api/internal/platform/cache"
 	"github.com/aulansah/rapim-api/internal/platform/database"
 	"github.com/aulansah/rapim-api/internal/platform/logger"
+	"github.com/aulansah/rapim-api/internal/seed"
 	"github.com/aulansah/rapim-api/internal/server"
 	"github.com/aulansah/rapim-api/migrations"
 )
@@ -47,6 +48,12 @@ func run() error {
 			return err
 		}
 		log.Info("migrations applied")
+	}
+	if cfg.Seed {
+		if err := seed.Run(context.Background(), db); err != nil {
+			return fmt.Errorf("seed: %w", err)
+		}
+		log.Info("seed checked", zap.String("demo_password", seed.DemoPassword))
 	}
 
 	var c cache.Cache = cache.Noop{}
