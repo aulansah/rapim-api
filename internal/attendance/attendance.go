@@ -233,19 +233,19 @@ func (s *Service) CheckIn(ctx context.Context, uid uuid.UUID, in CheckInInput) (
 		return CheckInResponse{Code: code, Message: msg}, nil
 	}
 	if in.QRValue != ExpectedQR(uid) {
-		return reject(CodeInvalidQR, "QR code tidak valid")
+		return reject(CodeInvalidQR, "QR Code tidak valid. Silakan pindai QR Code presensi yang tersedia di lokasi acara.")
 	}
 	var distance *float64
 	if s.geofence {
 		if in.Lat == nil || in.Lng == nil || !geo.ValidCoordinate(*in.Lat, *in.Lng) {
-			return reject(CodeLocationRequired, "Lokasi diperlukan untuk presensi. Aktifkan GPS dan izinkan akses lokasi.")
+			return reject(CodeLocationRequired, "Lokasi diperlukan untuk presensi. Silakan aktifkan GPS dan izinkan akses lokasi.")
 		}
 		d := geo.DistanceMeters(*in.Lat, *in.Lng, s.venue.Lat, s.venue.Lng)
 		distance = &d
 		if d > float64(s.venue.RadiusMeters) {
 			return CheckInResponse{
 				Code:           CodeOutsideGeofence,
-				Message:        fmt.Sprintf("Kamu berada %.0f m dari lokasi acara (maks. %d m).", d, s.venue.RadiusMeters),
+				Message:        fmt.Sprintf("Anda berada %.0f m dari lokasi acara. Presensi hanya dapat dilakukan dalam radius %d m.", d, s.venue.RadiusMeters),
 				DistanceMeters: &d,
 				RadiusMeters:   s.venue.RadiusMeters,
 			}, nil
@@ -253,13 +253,13 @@ func (s *Service) CheckIn(ctx context.Context, uid uuid.UUID, in CheckInInput) (
 	}
 	slot, rec, err := s.repo.CheckInNext(ctx, uid, distance, s.now().UTC())
 	if errors.Is(err, ErrNothingPending) {
-		return reject(CodeNothingPending, "Tidak ada presensi yang menunggu.")
+		return reject(CodeNothingPending, "Tidak ada sesi presensi yang tersedia saat ini.")
 	}
 	if err != nil {
 		return CheckInResponse{}, err
 	}
 	dto := presentDTO(*slot, *rec)
-	return CheckInResponse{Success: true, Code: CodeOK, Message: "Presensi berhasil dicatat", Record: &dto}, nil
+	return CheckInResponse{Success: true, Code: CodeOK, Message: "Presensi berhasil dicatat.", Record: &dto}, nil
 }
 
 func (s *Service) Location() LocationDTO {
