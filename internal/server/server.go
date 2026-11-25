@@ -54,7 +54,11 @@ func New(d Deps) *fiber.App {
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  60 * time.Second,
-		// Behind a reverse proxy, set this to trust X-Forwarded-For for rate limiting.
+		// Behind a reverse proxy (Render, nginx) the TCP peer is the proxy, so the
+		// client IP comes from ProxyHeader. Only set it when a proxy you control
+		// overwrites that header; otherwise clients could spoof their IP.
+		ProxyHeader:           d.Cfg.ProxyHeader,
+		EnableIPValidation:    true,
 		DisableStartupMessage: d.Cfg.IsProduction(),
 	})
 	app.Use(recover.New())
