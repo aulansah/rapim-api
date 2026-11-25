@@ -128,9 +128,27 @@ jadi tetap `HTTP 200` dengan `success:false` + `code` (`invalid_qr`, `location_r
 **Cache.** Endpoint konten dibaca lewat cache-aside Redis (TTL 5 menit). Setiap tulisan admin menghapus prefix `event:`.
 Jika Redis mati, request tetap berhasil (langsung ke DB).
 
+## Versi lokal dan online
+
+| | Lokal | Online |
+|---|---|---|
+| API | Docker Compose / `go run` | Render (Docker, `render.yaml`) |
+| PostgreSQL | container `db` | Neon (connection string **direct**, `sslmode=require`) |
+| Redis | container `redis` | Upstash (`rediss://`) |
+| Web | Vite dev server / nginx | Vercel (`rapim-web/vercel.json` meneruskan `/api` ke Render) |
+| App Flutter | `http://10.0.2.2:8080` | `--dart-define=API_BASE_URL=https://<service>.onrender.com` |
+
+Alur deploy: push ke `main` → GitHub Actions menjalankan test dan build Docker → job `deploy` memanggil
+*deploy hook* Render (secret `RENDER_DEPLOY_HOOK_URL`). `autoDeploy` di Render dimatikan supaya hanya kode yang
+lulus test yang dirilis. Contoh nilai environment: `.env.production.example`.
+
+Catatan versi online gratis: layanan Render tidur setelah 15 menit tanpa trafik (permintaan pertama sekitar satu menit),
+dan Neon menghentikan compute setelah 5 menit tanpa aktivitas. Buka `/api/health` lebih dulu sebelum demo.
+Gunakan connection string Neon yang **direct**, bukan `-pooler`, karena migrasi memakai advisory lock tingkat sesi.
+
 ## Environment variable
 
-Lihat `.env.example`. Yang penting: `DATABASE_URL`, `REDIS_URL` (kosong = tanpa cache), `JWT_SECRET`
+Lihat `.env.example`. Yang penting: `DATABASE_URL`, `REDIS_URL` (kosong = tanpa cache), `PROXY_HEADER` (isi `X-Forwarded-For` di belakang reverse proxy agar rate limit dihitung per klien), `JWT_SECRET`
 (production wajib >= 32 karakter, config menolak start kalau lemah), `GEOFENCE_ENABLED`, `VENUE_*`, `SEED`.
 
 ## Testing

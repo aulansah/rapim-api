@@ -24,6 +24,12 @@ func TestEnvOverrides(t *testing.T) {
 	require.Equal(t, "9999", cfg.Port)
 	require.False(t, cfg.GeofenceEnabled)
 	require.Equal(t, 150, cfg.Venue.RadiusMeters)
+	require.Empty(t, cfg.ProxyHeader)
+
+	t.Setenv("PROXY_HEADER", "X-Forwarded-For")
+	cfg, err = Load()
+	require.NoError(t, err)
+	require.Equal(t, "X-Forwarded-For", cfg.ProxyHeader)
 }
 
 func TestProductionRefusesWeakConfig(t *testing.T) {

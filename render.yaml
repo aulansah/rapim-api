@@ -1,0 +1,30 @@
+# Render Blueprint for the online version of rapim-api.
+# Database: Neon (PostgreSQL), cache: Upstash (Redis) — both created outside Render.
+# Render -> New -> Blueprint -> pick this repo. Values marked sync:false are asked once.
+services:
+  - type: web
+    name: rapim-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: false            # deploys are triggered by CI after tests pass (deploy hook)
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL        # Neon DIRECT connection string (not the -pooler host), sslmode=require
+        sync: false
+      - key: REDIS_URL           # Upstash, rediss://default:<password>@<host>:6379
+        sync: false
+      - key: CORS_ORIGINS        # e.g. https://rapim-web.vercel.app
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PROXY_HEADER        # Render's proxy sets the client IP here
+        value: X-Forwarded-For
+      - key: SEED                # demo data on an empty database
+        value: "true"
+      - key: GEOFENCE_ENABLED    # online demo: allow check-in from anywhere
+        value: "false"

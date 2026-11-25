@@ -18,14 +18,17 @@ type Venue struct {
 }
 
 type Config struct {
-	AppEnv          string
-	Port            string
-	DatabaseURL     string
-	RedisURL        string // empty = cache disabled (no-op)
-	JWTSecret       string
-	AccessTTL       time.Duration
-	RefreshTTL      time.Duration
-	CORSOrigins     string
+	AppEnv      string
+	Port        string
+	DatabaseURL string
+	RedisURL    string // empty = cache disabled (no-op)
+	JWTSecret   string
+	AccessTTL   time.Duration
+	RefreshTTL  time.Duration
+	CORSOrigins string
+	// ProxyHeader names the header a trusted reverse proxy (Render, nginx) uses
+	// for the client IP, e.g. X-Forwarded-For. Empty = use the TCP peer address.
+	ProxyHeader     string
 	AutoMigrate     bool
 	Seed            bool
 	GeofenceEnabled bool
@@ -51,6 +54,7 @@ func Load() (Config, error) {
 	v.SetDefault("ACCESS_TTL", "15m")
 	v.SetDefault("REFRESH_TTL", "720h")
 	v.SetDefault("CORS_ORIGINS", "*")
+	v.SetDefault("PROXY_HEADER", "")
 	v.SetDefault("AUTO_MIGRATE", true)
 	v.SetDefault("SEED", false)
 	v.SetDefault("GEOFENCE_ENABLED", true)
@@ -68,6 +72,7 @@ func Load() (Config, error) {
 		AccessTTL:       v.GetDuration("ACCESS_TTL"),
 		RefreshTTL:      v.GetDuration("REFRESH_TTL"),
 		CORSOrigins:     v.GetString("CORS_ORIGINS"),
+		ProxyHeader:     v.GetString("PROXY_HEADER"),
 		AutoMigrate:     v.GetBool("AUTO_MIGRATE"),
 		Seed:            v.GetBool("SEED"),
 		GeofenceEnabled: v.GetBool("GEOFENCE_ENABLED"),
