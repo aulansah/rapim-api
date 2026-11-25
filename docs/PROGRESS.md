@@ -17,6 +17,8 @@
 - [x] rapim-web (Vue 3): peserta + admin, diuji end-to-end di browser terhadap backend asli
 - [x] Riwayat Git: main / develop / feature/* dengan Conventional Commits
 - [x] Tutorial HTML (`docs/TUTORIAL.html`)
+- [x] Versi online: Render (API) + Neon (PostgreSQL) + Upstash (Redis) + Vercel (web), deploy lewat CI
+- [x] Rate limit per klien di belakang reverse proxy (`PROXY_HEADER`)
 
 ## Belum / sengaja ditunda
 - [ ] Kirim push FCM sungguhan (sekarang `LogPusher`; tinggal implement `Pusher` dengan firebase admin SDK)

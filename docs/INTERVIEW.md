@@ -58,6 +58,10 @@ membedakan pesan "email tidak ada" vs "password salah" (user enumeration); lupa 
 6. *Kenapa password dibatasi maks 72 karakter?* — bcrypt hanya membaca 72 byte pertama; tanpa batas, dua password panjang yang
    berbeda di belakang bisa dianggap sama.
 
+7. *Bagaimana rate limit login bekerja saat API berada di belakang reverse proxy (Render, nginx)?* — Semua request
+   terlihat datang dari IP proxy, sehingga tanpa konfigurasi semua pengguna berbagi satu kuota. Dengan `PROXY_HEADER=X-Forwarded-For`
+   Fiber membaca IP klien dari header itu (dites di `TestRateLimitPerClientBehindProxy`). Header ini hanya boleh dipercaya
+   jika proxy yang kita kendalikan menimpanya; kalau API terbuka langsung ke internet, klien bisa memalsukannya.
 ---
 
 ## 3. Event content + Redis (`internal/event`)
