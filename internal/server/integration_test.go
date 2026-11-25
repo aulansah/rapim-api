@@ -509,6 +509,31 @@ func TestNotificationsDevicesAndSettings(t *testing.T) {
 	require.Equal(t, 422, e.do("PUT", "/api/settings", u1, map[string]any{"pushNotifications": true}).Status) // language required
 }
 
+// Behind a proxy every request arrives from the proxy's address. With
+// PROXY_HEADER set, the login rate limit is counted per real client instead of
+// one shared bucket for everybody.
+func TestRateLimitPerClientBehindProxy(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	e := setup(t, func(c *config.Config) { c.ProxyHeader = "X-Forwarded-For" })
+	app := server.New(server.Deps{Cfg: config.Config{JWTSecret: "x-secret-x-secret-x-secret-x-secret", CORSOrigins: "*",
+		AccessTTL: 15 * 60e9, RefreshTTL: 3600e9, ProxyHeader: "X-Forwarded-For"}, Log: zap.NewNop(), DB: e.db, Cache: cache.Noop{}, AuthRatePerMinute: 2})
+	login := func(ip string) int {
+		req := httptest.NewRequest("POST", "/api/auth/login", bytes.NewReader([]byte(`{"email":"x@example.com","password":"wrong-password"}`)))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Forwarded-For", ip)
+		res, err := app.Test(req, -1)
+		require.NoError(t, err)
+		return res.StatusCode
+	}
+	require.Equal(t, 401, login("203.0.113.10"))
+	require.Equal(t, 401, login("203.0.113.10"))
+	require.Equal(t, 429, login("203.0.113.10"), "third attempt from the same client is limited")
+	require.Equal(t, 401, login("198.51.100.7"), "another client has its own bucket")
+}
+
 func TestMethodsAndBody(t *testing.T) {
 	e := setup(t, nil)
 	tok, _, _ := e.login("auldy@rapim.test")
