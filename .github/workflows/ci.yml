@@ -2,9 +2,9 @@ name: ci
 
 on:
   push:
-    branches: [main, develop]
+    branches: [master, qa, dev]
   pull_request:
-    branches: [main, develop]
+    branches: [master, qa, dev]
 
 jobs:
   test:
@@ -53,12 +53,12 @@ jobs:
       - name: Build image
         run: docker build -t rapim-api:ci .
 
-  # Deploys main to Render only after tests and the Docker build pass.
+  # Deploys master to Render only after tests and the Docker build pass.
   # Add the Render deploy hook URL as repository secret RENDER_DEPLOY_HOOK_URL.
   deploy:
     runs-on: ubuntu-latest
     needs: [test, docker]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     steps:
       - name: Trigger Render deploy
         env:

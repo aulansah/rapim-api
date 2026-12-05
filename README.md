@@ -138,7 +138,7 @@ Jika Redis mati, request tetap berhasil (langsung ke DB).
 | Web | Vite dev server / nginx | Vercel (`rapim-web/vercel.json` meneruskan `/api` ke Render) |
 | App Flutter | `http://10.0.2.2:8080` | `--dart-define=API_BASE_URL=https://<service>.onrender.com` |
 
-Alur deploy: push ke `main` → GitHub Actions menjalankan test dan build Docker → job `deploy` memanggil
+Alur deploy: push ke `master` → GitHub Actions menjalankan test dan build Docker → job `deploy` memanggil
 *deploy hook* Render (secret `RENDER_DEPLOY_HOOK_URL`). `autoDeploy` di Render dimatikan supaya hanya kode yang
 lulus test yang dirilis. Contoh nilai environment: `.env.production.example`.
 
