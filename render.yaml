@@ -7,7 +7,7 @@ services:
     runtime: docker
     plan: free
     region: singapore
-    branch: main
+    branch: master
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
     autoDeploy: false            # deploys are triggered by CI after tests pass (deploy hook)
