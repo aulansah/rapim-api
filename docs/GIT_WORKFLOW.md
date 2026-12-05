@@ -1,29 +1,28 @@
 # Git workflow
 
-Branch: `main` (stabil) <- `develop` <- `feature/*`.
-
-| Branch | Isi |
+| Branch | Fungsi |
 |---|---|
-| `feature/foundation` | config, logger, error handler, database + migrasi |
-| `feature/authentication` | user, auth, JWT, refresh rotation |
-| `feature/event-content` | news, rundown, gallery, feedback, content + Redis cache |
-| `feature/ask-boe` | pertanyaan + upvote |
-| `feature/attendance` | presensi, geofence, lokasi |
-| `feature/notifications` | notifikasi + device token |
-| `feature/seed-docs` | data demo + halaman `/docs` |
-| `feature/testing` | test integrasi, Docker, Makefile |
-| `feature/swagger` | OpenAPI + Swagger UI + test kontrak |
-| `feature/ci` | GitHub Actions |
-| `docs/*` | README, interview, tutorial |
+| `master` | Rilis. Setiap rilis diberi tag `vX.Y.Z`. CI men-deploy ke Render dari branch ini. |
+| `qa` | Pengujian sebelum rilis. |
+| `dev` | Integrasi fitur. |
+| `feature/<nama>` | Satu fitur, dibuat dari `dev`. |
 
-Commit mengikuti Conventional Commits, contoh:
+Alur:
 
 ```
-feat(auth): rotate refresh tokens and revoke family on reuse
-fix(user): map Settings to user_settings table
-test(attendance): cover concurrent check-ins with -race
-docs(readme): add ERD and check-in flow
-chore(docker): run as non-root user
+git switch dev
+git switch -c feature/<nama>
+# ... commit ...
+git switch dev
+git merge --no-ff feature/<nama> -m "Merge branch 'feature/<nama>' into dev"
+
+# promosi rilis
+git switch qa
+git merge --no-ff dev -m "Merge branch 'dev' into qa"
+git switch master
+git merge --no-ff qa -m "Merge branch 'qa' into master: release vX.Y.Z"
+git tag -a vX.Y.Z -m "Release vX.Y.Z"
 ```
 
-Alur: buat `feature/*` dari `develop` -> PR ke `develop` -> rilis lewat PR `develop` -> `main`.
+Pesan commit memakai Conventional Commits, satu baris, dalam bahasa Inggris, contoh:
+`feat(auth): add refresh token rotation`.
